@@ -485,9 +485,32 @@ function loadGameLog(){
 let GAME_LOG = loadGameLog();
 function saveGameLog(){ safeSetItem(GAMELOG_KEY, JSON.stringify(GAME_LOG)); }
 function addGameLogEntry(game, winner, players, extra){
-  GAME_LOG.unshift({game, winner, players, ts:Date.now(), ...(extra||{})});
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  GAME_LOG.unshift({id, game, winner, players, ts:Date.now(), ...(extra||{})});
   GAME_LOG = GAME_LOG.slice(0,500);
   saveGameLog();
+  return id;
+}
+// Entfernt einen Eintrag wieder (z. B. wenn ein Sieg per "Rückgängig"
+// zurückgenommen wird). Die Spielstatistik selbst wird separat über den
+// Snapshot zurückgesetzt.
+function removeGameLogEntryById(id){
+  if(!id) return;
+  const i = GAME_LOG.findIndex(e=>e.id===id);
+  if(i>=0){ GAME_LOG.splice(i,1); saveGameLog(); }
+}
+
+/* ---------- Undo-Snapshots (Spielstand + Statistik gemeinsam) ---------- */
+// Statistiken werden bei jedem Zug sofort persistiert. Damit "Rückgängig"
+// diese Seiteneffekte korrekt mit zurückrollt, wird die Statistik im selben
+// Snapshot mitgesichert. Ein in der Zwischenzeit erfasster Partie-Eintrag
+// (Sieg) wird beim Zurückrollen wieder aus dem Spiele-Log entfernt.
+function makeSnapshot(game, stats){ return JSON.stringify({game, stats}); }
+function restoreSnapshot(json, currentGameObj){
+  const snap = JSON.parse(json);
+  const curId = currentGameObj && currentGameObj.logEntryId;
+  if(curId && (!snap.game || snap.game.logEntryId!==curId)) removeGameLogEntryById(curId);
+  return snap;
 }
 function dayKey(ts){ const d=new Date(ts); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function fmtDayLabel(key){
@@ -565,8 +588,24 @@ function showAlert(text){
 
 /* ---------- Speicher-Status (localStorage kann in Privatmodus/voll fehlschlagen) ---------- */
 function safeSetItem(key, value){
-  try{ localStorage.setItem(key, value); scheduleCloudPush(); return true; }
+  try{
+    // Unveränderte Werte nicht erneut schreiben: sonst würde jeder render()
+    // den Sync-Zeitstempel hochzählen und einen unnötigen Cloud-Push auslösen.
+    if(localStorage.getItem(key)===value) return true;
+    localStorage.setItem(key, value);
+    markKeyChanged(key);
+    return true;
+  }
   catch(e){ showStorageWarning(); return false; }
+}
+// Entfernt einen Schlüssel und merkt sich die Löschung (Tombstone), damit eine
+// beendete Partie beim nächsten Sync nicht aus der Cloud zurückkommt.
+function safeRemoveItem(key){
+  try{
+    if(localStorage.getItem(key)===null) return;
+    localStorage.removeItem(key);
+    markKeyChanged(key);
+  }catch(e){}
 }
 let storageWarningShown = false;
 function showStorageWarning(){
@@ -580,25 +619,147 @@ function showStorageWarning(){
 }
 
 /* ---------- Cloud-Sync (Firebase Auth + Firestore, geräteübergreifend) ---------- */
+// Pro Datenschlüssel wird lokal festgehalten, wann er zuletzt geändert wurde,
+// und wann zuletzt erfolgreich mit der Cloud abgeglichen wurde. So lassen sich
+// beim Login lokale (z. B. offline gespielte) und Cloud-Änderungen pro
+// Schlüssel zusammenführen, statt alles blind zu überschreiben.
+const SYNC_META_KEY = 'dice-games-sync-meta-v1';
+function loadSyncMeta(){
+  try{
+    const m = JSON.parse(localStorage.getItem(SYNC_META_KEY));
+    if(m && typeof m==='object') return {keys:(m.keys && typeof m.keys==='object') ? m.keys : {}, lastSync:+m.lastSync||0};
+  }catch(e){}
+  return {keys:{}, lastSync:0};
+}
+let SYNC_META = loadSyncMeta();
+function saveSyncMeta(){ try{ localStorage.setItem(SYNC_META_KEY, JSON.stringify(SYNC_META)); }catch(e){} }
+function markKeyChanged(key){
+  if(!ALL_DATA_KEYS.includes(key)) return;
+  SYNC_META.keys[key] = Date.now();
+  saveSyncMeta();
+  scheduleCloudPush();
+}
+
 let cloudUser = null;
 let cloudPushTimer = null;
+let cloudRetryTimer = null;
+let cloudSyncError = null;
 
 function scheduleCloudPush(){
   if(!cloudUser || !window.__fbPushData) return;
   clearTimeout(cloudPushTimer);
-  cloudPushTimer = setTimeout(()=>{
-    const values = {};
-    ALL_DATA_KEYS.forEach(k=>{ const v = localStorage.getItem(k); if(v!==null) values[k]=v; });
-    window.__fbPushData(values).catch(e=>console.error('Cloud-Push fehlgeschlagen', e));
-  }, 1200);
+  cloudPushTimer = setTimeout(pushToCloudNow, 1200);
+}
+function hasUnsyncedChanges(){
+  return Object.values(SYNC_META.keys).some(ts=>ts > SYNC_META.lastSync);
+}
+function collectLocalValues(){
+  const values = {};
+  ALL_DATA_KEYS.forEach(k=>{ const v = localStorage.getItem(k); if(v!==null) values[k]=v; });
+  return values;
+}
+async function pushToCloudNow(){
+  clearTimeout(cloudPushTimer); cloudPushTimer = null;
+  clearTimeout(cloudRetryTimer); cloudRetryTimer = null;
+  if(!cloudUser || !window.__fbPushData) return;
+  const updatedAt = Date.now();
+  try{
+    await window.__fbPushData({values:collectLocalValues(), meta:{...SYNC_META.keys}, updatedAt});
+    SYNC_META.lastSync = Math.max(SYNC_META.lastSync, updatedAt);
+    saveSyncMeta();
+    setCloudSyncError(null);
+  }catch(e){
+    console.error('Cloud-Push fehlgeschlagen', e);
+    setCloudSyncError('Letzte Synchronisierung fehlgeschlagen — wird automatisch erneut versucht.');
+    cloudRetryTimer = setTimeout(()=>{ if(hasUnsyncedChanges()) pushToCloudNow(); }, 30000);
+  }
+}
+function setCloudSyncError(msg){
+  if(cloudSyncError===msg) return;
+  cloudSyncError = msg;
+  refreshCloudStatus();
+}
+// Aktualisiert nur die Cloud-Statusanzeige, ohne den ganzen Bildschirm neu zu
+// rendern (damit Eingaben/Fokus erhalten bleiben).
+function refreshCloudStatus(){
+  const el = document.getElementById('cloudStatus');
+  if(el) el.outerHTML = cloudStatusHTML();
+}
+window.refreshCloudStatus = refreshCloudStatus;
+// Ausstehenden (entprellten) Push nicht verlieren, wenn die App in den
+// Hintergrund geht oder geschlossen wird.
+function flushCloudPush(){ if(cloudPushTimer || (cloudUser && hasUnsyncedChanges())) pushToCloudNow(); }
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') flushCloudPush(); });
+window.addEventListener('pagehide', flushCloudPush);
+window.addEventListener('online', ()=>{ if(cloudUser && hasUnsyncedChanges()) pushToCloudNow(); });
+
+function mergeGameLogs(a, b){
+  const seen = new Set(), out = [];
+  [...a, ...b].forEach(e=>{
+    if(!e || typeof e!=='object') return;
+    const key = e.id || `${e.ts}|${e.game}|${e.winner}`;
+    if(seen.has(key)) return;
+    seen.add(key); out.push(e);
+  });
+  return out.sort((x,y)=>(y.ts||0)-(x.ts||0)).slice(0,500);
+}
+function parseArray(json){ try{ const a = JSON.parse(json); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+
+// Führt Cloud- und lokale Daten pro Schlüssel zusammen. Gibt true zurück,
+// wenn lokal Neueres vorliegt, das anschliessend hochgeladen werden muss.
+function mergeCloudData(cloud){
+  const cv = (cloud && cloud.values && typeof cloud.values==='object') ? cloud.values : {};
+  const cm = (cloud && cloud.meta && typeof cloud.meta==='object') ? cloud.meta : {};
+  const cloudUpdated = (cloud && +cloud.updatedAt) || 0;
+  const lastSync = SYNC_META.lastSync || 0;
+  let needPush = false;
+  const changedKeys = [];
+  ALL_DATA_KEYS.forEach(k=>{
+    const lv = localStorage.getItem(k);
+    const cloudVal = typeof cv[k]==='string' ? cv[k] : null;
+    const lt = +SYNC_META.keys[k] || 0;
+    // Ältere Cloud-Dokumente haben noch keine Zeitstempel pro Schlüssel.
+    const ct = +cm[k] || (cloudVal!==null ? cloudUpdated : 0);
+    if(lv===cloudVal){ if(ct>lt) SYNC_META.keys[k]=ct; return; }
+    let take;
+    if(cloudVal===null && ct===0) take = 'local';          // Cloud kennt den Schlüssel gar nicht
+    else if(lv===null && lt===0) take = 'cloud';           // lokal nie vorhanden gewesen
+    else {
+      const localChanged = lt > lastSync, cloudChanged = ct > lastSync;
+      if(localChanged && cloudChanged) take = (k===GAMELOG_KEY) ? 'merge' : (lt>=ct ? 'local' : 'cloud');
+      else if(localChanged) take = 'local';
+      else take = 'cloud';
+    }
+    try{
+      if(take==='cloud'){
+        if(cloudVal===null) localStorage.removeItem(k); else localStorage.setItem(k, cloudVal);
+        SYNC_META.keys[k] = ct;
+        changedKeys.push(k);
+      } else if(take==='merge'){
+        localStorage.setItem(k, JSON.stringify(mergeGameLogs(parseArray(lv), parseArray(cloudVal))));
+        SYNC_META.keys[k] = Date.now();
+        changedKeys.push(k);
+        needPush = true;
+      } else {
+        needPush = true;
+      }
+    }catch(e){ showStorageWarning(); }
+  });
+  if(!needPush) SYNC_META.lastSync = Math.max(lastSync, cloudUpdated);
+  saveSyncMeta();
+  if(changedKeys.length) reloadAllFromStorage(changedKeys);
+  return needPush;
 }
 
-function applyCloudValues(values){
-  if(!values) return;
-  ALL_DATA_KEYS.forEach(k=>{ if(typeof values[k]==='string') localStorage.setItem(k, values[k]); });
+// Lädt den In-Memory-Zustand nach einem Import/Cloud-Abgleich neu.
+function reloadAllFromStorage(changedKeys){
+  const changed = k => !changedKeys || changedKeys.includes(k);
   STATS30 = loadStats30(); PRESETS30 = loadPresets30();
-  STATS_TUTTO = loadStatsTutto(); PRESETS_TUTTO = loadPresetsTutto(); loadTutto();
-  STATS_YATZY = loadStatsYatzy(); PRESETS_YATZY = loadPresetsYatzy(); loadYatzy();
+  if(changed(GAME30_KEY)){ game30 = loadGame30(); history30 = []; }
+  STATS_TUTTO = loadStatsTutto(); PRESETS_TUTTO = loadPresetsTutto();
+  if(changed(TUTTO_KEY)){ gameTutto = null; loadTutto(); historyTutto = []; }
+  STATS_YATZY = loadStatsYatzy(); PRESETS_YATZY = loadPresetsYatzy();
+  if(changed(YATZY_KEY)){ gameYatzy = null; loadYatzy(); historyYatzy = []; }
   GAME_LOG = loadGameLog();
 }
 
@@ -606,13 +767,11 @@ async function handleCloudAuthChange(user){
   cloudUser = user;
   if(user){
     try{
-      const cloudValues = window.__fbPullData ? await window.__fbPullData() : null;
-      if(cloudValues && Object.keys(cloudValues).length){
-        applyCloudValues(cloudValues);
-      } else {
-        scheduleCloudPush(); // erster Login: lokale Daten als Cloud-Kopie anlegen
-      }
+      const cloud = window.__fbPullData ? await window.__fbPullData() : null;
+      if(mergeCloudData(cloud)) await pushToCloudNow();
     }catch(e){ console.error('Cloud-Sync fehlgeschlagen', e); showAlert('Cloud-Sync momentan nicht erreichbar. Die App funktioniert weiter lokal.'); }
+  } else {
+    setCloudSyncError(null);
   }
   render();
 }
@@ -625,24 +784,29 @@ async function signInWithGoogle(){
 }
 async function signOutOfGoogle(){
   if(!window.__fbSignOut) return;
+  await pushToCloudNow();
   try{ await window.__fbSignOut(); }catch(e){}
 }
 function cloudStatusHTML(){
+  if(window.__fbReady===undefined){
+    // Firebase-Modul lädt noch — nicht kurz "nicht eingerichtet" anzeigen.
+    return `<div id="cloudStatus" class="hint" style="text-align:center;margin:0 0 14px">☁️ Cloud-Sync wird geladen …</div>`;
+  }
   if(!window.__fbReady){
-    return `<div class="hint" style="text-align:center;margin:0 0 14px">☁️ Cloud-Sync ist nicht eingerichtet — Daten bleiben nur lokal auf diesem Gerät.</div>`;
+    return `<div id="cloudStatus" class="hint" style="text-align:center;margin:0 0 14px">☁️ Cloud-Sync ist nicht verfügbar — Daten bleiben nur lokal auf diesem Gerät.</div>`;
   }
   if(cloudUser){
     return `
-      <div class="panel" style="display:flex;align-items:center;gap:12px">
+      <div id="cloudStatus" class="panel" style="display:flex;align-items:center;gap:12px">
         <img src="${esc(cloudUser.photoURL||'icon-192.png')}" alt="" style="width:40px;height:40px;border-radius:50%;flex:none;background:var(--ivory)">
         <div style="flex:1;min-width:0">
           <div style="font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cloudUser.displayName||cloudUser.email||'Angemeldet')}</div>
-          <div class="hint" style="margin:0">☁️ Cloud-Sync aktiv — Daten sind geräteübergreifend</div>
+          <div class="hint" style="margin:0">${cloudSyncError ? `⚠️ ${esc(cloudSyncError)}` : '☁️ Cloud-Sync aktiv — Daten sind geräteübergreifend'}</div>
         </div>
         <button class="btn-ghost" style="flex:none" onclick="signOutOfGoogle()">Abmelden</button>
       </div>`;
   }
-  return `<button class="btn-ivory btn-wide" style="margin-bottom:14px" onclick="signInWithGoogle()">🔒 Mit Google anmelden für Cloud-Sync</button>`;
+  return `<button id="cloudStatus" class="btn-ivory btn-wide" style="margin-bottom:14px" onclick="signInWithGoogle()">🔒 Mit Google anmelden für Cloud-Sync</button>`;
 }
 
 /* ---------- Bildschirm-Wachhalten (Wake Lock) ---------- */
@@ -934,20 +1098,29 @@ function showH2H30(){
 function resetStats30(){ showConfirm('Wirklich alle Statistiken löschen?', ()=>{ STATS30={players:{},steals:[],rolls:[],durations:[],lowestScores:[]}; saveStats30(); render(); }); }
 
 function snapshot30(){
-  // Statistiken (Siege, Abzüge, Würfe...) werden bei jedem Zug sofort
-  // persistiert. Damit "Rückgängig" diese Seiteneffekte korrekt mit
-  // zurückrollt, wird STATS30 im selben Snapshot mitgesichert.
-  history30.push(JSON.stringify({game:game30, stats:STATS30}));
+  history30.push(makeSnapshot(game30, STATS30));
   if(history30.length>60) history30.shift();
 }
 function undo30(){
   if(!history30.length) return;
-  const snap = JSON.parse(history30.pop());
+  const snap = restoreSnapshot(history30.pop(), game30);
   game30 = snap.game;
   STATS30 = snap.stats;
   saveStats30();
   render();
 }
+
+/* ---------- Laufende Partie speichern (übersteht Reload/App-Update) ---------- */
+const GAME30_KEY = 'dreissiger-game-v1';
+function loadGame30(){
+  try{
+    const s = JSON.parse(localStorage.getItem(GAME30_KEY));
+    if(s && Array.isArray(s.players) && s.players.length>=2 && typeof s.target==='number') return s;
+  }catch(e){}
+  return null;
+}
+function saveGame30(){ if(game30) safeSetItem(GAME30_KEY, JSON.stringify(game30)); }
+game30 = loadGame30();
 
 /* ---------- Sprüche ---------- */
 const QUIPS = {
@@ -1301,16 +1474,30 @@ function submitAttack30(){
   endTurn30();
 }
 
+function recordGameEnd30(){
+  if(game30.winnerRecorded) return;
+  const w = game30.phase==='winner'
+    ? game30.players.find(p=>p.alive)
+    : [...game30.players].sort((a,b)=>(b.lives??-Infinity)-(a.lives??-Infinity))[0];
+  if(w){
+    recordWin30(w.name);
+    addLog30(`🏆 <b>${esc(w.name)}</b> gewinnt.`, 'round');
+    game30.logEntryId = addGameLogEntry('30er', w.name, game30.players.map(p=>p.name));
+  }
+  game30.winnerRecorded = true;
+  finishGame30Duration();
+  recordAllLowestScores30();
+}
 function endTurn30(){
   if(game30.zeroRule && underZeroCount30()>=game30.zeroLimit){
     game30.phase='ranking';
-    if(!game30.winnerRecorded){ const top=[...game30.players].sort((a,b)=>b.lives-a.lives)[0]; if(top){recordWin30(top.name); addLog30(`🏆 <b>${esc(top.name)}</b> gewinnt.`, 'round'); addGameLogEntry('30er', top.name, game30.players.map(p=>p.name));} game30.winnerRecorded=true; finishGame30Duration(); recordAllLowestScores30(); }
+    recordGameEnd30();
     render();
     return;
   }
   if(!game30.zeroRule && livingCount30()<=1){
     game30.phase='winner';
-    if(!game30.winnerRecorded){ const w=game30.players.find(p=>p.alive); if(w){recordWin30(w.name); addLog30(`🏆 <b>${esc(w.name)}</b> gewinnt.`, 'round'); addGameLogEntry('30er', w.name, game30.players.map(p=>p.name));} game30.winnerRecorded=true; finishGame30Duration(); recordAllLowestScores30(); }
+    recordGameEnd30();
     render();
     return;
   }
@@ -1363,6 +1550,7 @@ function submitManualSum30(clickFn){
 
 function render30(){
   if(!game30){ renderSetup30(); return; }
+  saveGame30();
   if(game30.phase==='winner'){ renderWinner30(); return; }
   if(game30.phase==='ranking'){ renderRanking30(); return; }
 
@@ -1455,8 +1643,9 @@ function render30(){
 
 function endZeroGame30(){
   showConfirm('Spiel beenden und Rangliste anzeigen?', ()=>{
+    snapshot30();
     game30.phase='ranking';
-    if(!game30.winnerRecorded){ const top=[...game30.players].sort((a,b)=>b.lives-a.lives)[0]; if(top){recordWin30(top.name); addLog30(`🏆 <b>${esc(top.name)}</b> gewinnt.`, 'round'); addGameLogEntry('30er', top.name, game30.players.map(p=>p.name));} game30.winnerRecorded=true; finishGame30Duration(); recordAllLowestScores30(); }
+    recordGameEnd30();
     render();
   });
 }
@@ -1528,6 +1717,7 @@ function renderRanking30(){
     <button class="btn-primary btn-wide" onclick="rematch30_pickStarter()">Revanche (gleiche Runde)</button>
     <div style="height:8px"></div>
     <button class="btn-ghost btn-wide" onclick="fullReset30()">Neues Spiel</button>
+    ${history30.length ? `<div style="height:8px"></div><button class="btn-ghost btn-wide" onclick="undo30()">↩ Letzten Zug zurücknehmen</button>` : ''}
   `;
 }
 
@@ -1547,6 +1737,7 @@ function renderWinner30(){
     <button class="btn-primary btn-wide" onclick="rematch30_pickStarter()">Revanche (gleiche Runde)</button>
     <div style="height:8px"></div>
     <button class="btn-ghost btn-wide" onclick="fullReset30()">Neues Spiel</button>
+    ${history30.length ? `<div style="height:8px"></div><button class="btn-ghost btn-wide" onclick="undo30()">↩ Letzten Zug zurücknehmen</button>` : ''}
   `;
 }
 
@@ -1566,6 +1757,7 @@ function rematch30(){
   game30.turn=1;
   game30.biggestHit=null;
   game30.winnerRecorded=false;
+  game30.logEntryId=null;
   game30.log=[];
   game30.startedAt=Date.now();
   game30.durationSec=null;
@@ -1576,14 +1768,26 @@ function rematch30(){
 function confirmReset30(){
   showConfirm('Laufendes Spiel wirklich beenden?', fullReset30);
 }
-function fullReset30(){ setupPlayers30=[]; setupStep30=1; game30=null; history30=[]; currentGame=null; render(); }
+function fullReset30(){ setupPlayers30=[]; setupStep30=1; game30=null; history30=[]; safeRemoveItem(GAME30_KEY); currentGame=null; render(); }
 
 /* ============================================================
    TUTTO!  (rundenbasierte Punktetafel, neu im 30er-Look)
    ============================================================ */
 const TUTTO_KEY = 'tutto-tracker-v2';
 const TUTTO_STATS_KEY = 'tutto-stats-v1';
-let gameTutto = null; // {players:[], target:6000, rounds:[[..]], finished:false}
+let gameTutto = null; // {players:[], target:6000, rounds:[[..]], finished:false, winner:{name,score,kleeblatt}}
+let historyTutto = [];
+function snapshotTutto(){ historyTutto.push(makeSnapshot(gameTutto, STATS_TUTTO)); if(historyTutto.length>60) historyTutto.shift(); }
+function undoTutto(){
+  if(!historyTutto.length) return;
+  const snap = restoreSnapshot(historyTutto.pop(), gameTutto);
+  gameTutto = snap.game;
+  STATS_TUTTO = snap.stats;
+  saveStatsTutto();
+  saveTutto();
+  closeModal();
+  render();
+}
 
 function loadTutto(){
   try{
@@ -1833,6 +2037,7 @@ function startTutto(){
   let target = window._tuttoTarget || parseInt((($('#tuttoTarget')||{}).value), 10);
   if(!target || target<500) target = 6000;
   gameTutto = {players:names, target, rounds:[], finished:false, currentIdx:0, roundInProgress:names.map(()=>0), turnTaken:names.map(()=>false), pendingInput:0, log:[]};
+  historyTutto = [];
   names.forEach(n=>statPlayerTutto(n).games++);
   saveStatsTutto();
   saveTutto();
@@ -1896,6 +2101,7 @@ function renderGameTutto(){
   app.innerHTML = `
     ${brandTitle('Tutto!')}
     <div class="sub">Ziel: ${fmtNum(gameTutto.target)} Punkte</div>
+    ${gameTutto.finished ? `<div class="banner good">🏁 Partie beendet${gameTutto.winner?` — <b>${esc(gameTutto.winner.name)}</b> hat gewonnen${gameTutto.winner.kleeblatt?' (🍀 Kleeblatt)':''}`:''}.<span style="display:block;font-size:.8rem;font-weight:600;margin-top:4px">Weitere Züge werden nicht mehr als Sieg gewertet.</span></div>` : ''}
 
     <div class="panel"><h2>Rangliste</h2>${standings}</div>
 
@@ -1905,7 +2111,7 @@ function renderGameTutto(){
       <input type="number" step="50" inputmode="numeric" placeholder="0" id="tuttoEntryInput" value="${gameTutto.pendingInput||''}">
       <button class="btn-primary btn-wide" style="margin-top:10px" onclick="confirmTuttoTurn()">Bestätigen ✓</button>
       <div class="hint">Punkte von Hand eintragen oder über die Buttons zusammenklicken. Minuspunkte (z.&nbsp;B. Strasse verpasst) einfach mit Minus eintragen. −1000 schreibt dir automatisch 1000 gut und zieht sie beim aktuellen Spitzenreiter ab. Leeres Feld zählt als 0.</div>
-      <button class="btn-ghost btn-wide" style="margin-top:10px" onclick="kleeblattWinTutto()">🍀 Kleeblatt 2× — Spiel sofort beenden</button>
+      ${gameTutto.finished ? '' : `<button class="btn-ghost btn-wide" style="margin-top:10px" onclick="kleeblattWinTutto()">🍀 Kleeblatt 2× — Spiel sofort beenden</button>`}
     </div>
 
     ${logHTMLTutto()}
@@ -1918,20 +2124,21 @@ function renderGameTutto(){
         <tfoot>${totalsRow}</tfoot>
       </table></div>
       <div class="toolbar">
-        <button class="btn-ghost" onclick="undoRoundTutto()" ${gameTutto.rounds.length?'':'disabled'}>↩ Letzte Runde</button>
+        <button class="btn-ghost" onclick="undoTutto()" ${historyTutto.length?'':'disabled'}>↩ Rückgängig</button>
         <button class="btn-ghost" onclick="confirmResetTutto()">Neues Spiel</button>
       </div>
     </div>
   `;
   const entryInp = $('#tuttoEntryInput');
   if(entryInp){
-    entryInp.addEventListener('input', ()=>{ gameTutto.pendingInput = parseInt(entryInp.value,10)||0; });
+    // Eingabe sofort speichern, damit sie einen Reload/App-Update übersteht.
+    entryInp.addEventListener('input', ()=>{ gameTutto.pendingInput = parseInt(entryInp.value,10)||0; saveTutto(); });
   }
-  checkWinTutto(false);
 }
 
 function quickAddTutto(v){
   gameTutto.pendingInput = (gameTutto.pendingInput||0) + v;
+  saveTutto();
   render();
 }
 
@@ -1955,6 +2162,7 @@ function quickStealTutto(){
       showAlert(`Du bist schon Spitzenreiter:in — es passiert nichts.`);
       return;
     }
+    snapshotTutto();
     gameTutto.roundInProgress[bestIdx] -= 1000;
     gameTutto.pendingInput = (gameTutto.pendingInput||0) + 1000;
     addLogTutto(`<b>${esc(curName)}</b> klaut <b>1000</b> Punkte vom Spitzenreiter <b>${esc(leaderName)}</b>.`);
@@ -1974,9 +2182,11 @@ function finalizeTuttoRound(){
 }
 
 function kleeblattWinTutto(){
+  if(gameTutto.finished) return;
   const idx = gameTutto.currentIdx;
   const winnerName = gameTutto.players[idx];
   showConfirm(`Kleeblatt zweimal gewürfelt von ${winnerName}? Das beendet die Partie sofort — ${winnerName} gewinnt automatisch, unabhängig vom aktuellen Punktestand. Fortfahren?`, ()=>{
+    snapshotTutto();
     finalizeTuttoRound();
     gameTutto.finished = true;
     const finalTotal = totalsTutto()[idx];
@@ -1984,15 +2194,17 @@ function kleeblattWinTutto(){
     statPlayerTutto(winnerName).kleeblattWins = (statPlayerTutto(winnerName).kleeblattWins||0)+1;
     recordWinStreakTutto(winnerName, gameTutto.players);
     saveStatsTutto();
-    saveTutto();
     addLogTutto(`🍀 <b>${esc(winnerName)}</b> würfelt Kleeblatt zweimal — Spiel endet sofort!`, 'round');
-    addGameLogEntry('tutto', winnerName, gameTutto.players.slice(), {score:finalTotal, kleeblatt:true});
+    gameTutto.winner = {name:winnerName, score:finalTotal, kleeblatt:true};
+    gameTutto.logEntryId = addGameLogEntry('tutto', winnerName, gameTutto.players.slice(), {score:finalTotal, kleeblatt:true});
+    saveTutto();
     render();
     renderWinnerTutto(winnerName, finalTotal, true);
   });
 }
 
 function confirmTuttoTurn(){
+  snapshotTutto();
   const idx = gameTutto.currentIdx;
   const v = gameTutto.pendingInput||0;
   const name = gameTutto.players[idx];
@@ -2008,14 +2220,13 @@ function confirmTuttoTurn(){
   const reached = liveTotalsTutto().some(v=>v>=gameTutto.target);
   if(reached){
     finalizeTuttoRound();
+    // Der Sieg wird nur ein einziges Mal gewertet (solange die Partie noch
+    // nicht beendet ist). Nach "Weiterspielen" bleibt gameTutto.finished
+    // gesetzt, weitere Züge zählen also nicht erneut als Sieg.
+    const won = checkWinTutto();
     saveTutto();
-    // Sieg zuerst auswerten (setzt gameTutto.finished + zeigt den Sieger-
-    // Screen), erst danach den Spielstand dahinter neu rendern. In der
-    // umgekehrten Reihenfolge löst render() → renderGameTutto() intern noch
-    // ein checkWinTutto(false) aus, das den Sieg ein zweites Mal auswertet
-    // (doppelter Sieger-Screen übereinander, doppelt gezählter Sieg).
-    checkWinTutto(true);
     render();
+    if(won) renderWinnerTutto(gameTutto.winner.name, gameTutto.winner.score);
     return;
   }
 
@@ -2028,18 +2239,6 @@ function confirmTuttoTurn(){
     gameTutto.currentIdx = next;
   }
   saveTutto();
-  checkWinTutto(true);
-  render();
-}
-function undoRoundTutto(){
-  if(!gameTutto.rounds.length) return;
-  gameTutto.rounds.pop();
-  gameTutto.finished = false;
-  gameTutto.roundInProgress = gameTutto.players.map(()=>0);
-  gameTutto.turnTaken = gameTutto.players.map(()=>false);
-  gameTutto.currentIdx = 0;
-  gameTutto.pendingInput = 0;
-  saveTutto();
   render();
 }
 function confirmResetTutto(){
@@ -2048,26 +2247,30 @@ function confirmResetTutto(){
 function resetTutto(){
   const old = gameTutto;
   gameTutto = null;
-  localStorage.removeItem(TUTTO_KEY);
+  historyTutto = [];
+  safeRemoveItem(TUTTO_KEY);
   setupPlayersTutto = old ? old.players.slice() : ['',''];
   window._tuttoTarget = old ? old.target : 6000;
   setupStepTutto = 1;
   render();
 }
-function checkWinTutto(announce){
+// Wertet den Sieg aus, falls die Partie noch läuft und jemand das Ziel
+// erreicht hat. Gibt true zurück, wenn dabei ein Sieg erfasst wurde.
+function checkWinTutto(){
+  if(gameTutto.finished) return false;
   const t = totalsTutto();
   let best=-1, bi=-1;
   t.forEach((v,i)=>{ if(v>=gameTutto.target && v>best){ best=v; bi=i; } });
-  if(bi===-1) return;
-  if(announce || !gameTutto.finished){
-    gameTutto.finished = true;
-    statPlayerTutto(gameTutto.players[bi]).wins++;
-    recordWinStreakTutto(gameTutto.players[bi], gameTutto.players);
-    saveStatsTutto();
-    saveTutto();
-    addGameLogEntry('tutto', gameTutto.players[bi], gameTutto.players.slice(), {score:best});
-    renderWinnerTutto(gameTutto.players[bi], best);
-  }
+  if(bi===-1) return false;
+  const name = gameTutto.players[bi];
+  gameTutto.finished = true;
+  statPlayerTutto(name).wins++;
+  recordWinStreakTutto(name, gameTutto.players);
+  saveStatsTutto();
+  addLogTutto(`🏆 <b>${esc(name)}</b> gewinnt mit ${fmtNum(best)} Punkten.`, 'round');
+  gameTutto.winner = {name, score:best};
+  gameTutto.logEntryId = addGameLogEntry('tutto', name, gameTutto.players.slice(), {score:best});
+  return true;
 }
 function renderWinnerTutto(name, score, viaKleeblatt){
   const overlay = document.createElement('div');
@@ -2082,6 +2285,8 @@ function renderWinnerTutto(name, score, viaKleeblatt){
       <button class="btn-primary btn-wide" onclick="this.closest('.fx-overlay').remove();resetTutto()">Neues Spiel</button>
       <div style="height:8px"></div>
       <button class="btn-ghost btn-wide" onclick="this.closest('.fx-overlay').remove()">Weiterspielen</button>
+      <div style="height:8px"></div>
+      <button class="btn-ghost btn-wide" style="border-color:rgba(34,32,28,.3);color:var(--pip)" onclick="undoTutto()">↩ Letzten Zug zurücknehmen</button>
     </div>`;
   document.body.appendChild(overlay);
 }
@@ -2497,10 +2702,13 @@ function renderGameYatzy(){
   `;
 }
 
-function snapshotYatzy(){ historyYatzy.push(JSON.stringify(gameYatzy)); if(historyYatzy.length>60) historyYatzy.shift(); }
+function snapshotYatzy(){ historyYatzy.push(makeSnapshot(gameYatzy, STATS_YATZY)); if(historyYatzy.length>60) historyYatzy.shift(); }
 function undoYatzy(){
   if(!historyYatzy.length) return;
-  gameYatzy = JSON.parse(historyYatzy.pop());
+  const snap = restoreSnapshot(historyYatzy.pop(), gameYatzy);
+  gameYatzy = snap.game;
+  STATS_YATZY = snap.stats;
+  saveStatsYatzy();
   saveYatzy();
   render();
 }
@@ -2560,7 +2768,7 @@ function finishYatzy(){
     });
     gameYatzy.winnerRecorded = true;
     addLogYatzy(`🏆 <b>${esc(winnerName)}</b> gewinnt mit ${best} Punkten.`, 'round');
-    addGameLogEntry('yatzy', winnerName, gameYatzy.players.slice(), {score:best});
+    gameYatzy.logEntryId = addGameLogEntry('yatzy', winnerName, gameYatzy.players.slice(), {score:best});
   }
   saveStatsYatzy();
 }
@@ -2571,7 +2779,7 @@ function confirmResetYatzy(){
 function fullResetYatzy(){
   setupPlayersYatzy=['','']; setupStepYatzy=1;
   gameYatzy=null; historyYatzy=[];
-  localStorage.removeItem(YATZY_KEY);
+  safeRemoveItem(YATZY_KEY);
   currentGame=null;
   render();
 }
@@ -2620,6 +2828,7 @@ function renderWinnerScreenYatzy(){
     <button class="btn-primary btn-wide" onclick="rematchYatzy_pickStarter()">Revanche (gleiche Runde)</button>
     <div style="height:8px"></div>
     <button class="btn-ghost btn-wide" onclick="fullResetYatzy()">Neues Spiel</button>
+    ${historyYatzy.length ? `<div style="height:8px"></div><button class="btn-ghost btn-wide" onclick="undoYatzy()">↩ Letzten Eintrag zurücknehmen</button>` : ''}
   `;
 }
 function reorderPickerHTMLYatzy(){
@@ -3032,7 +3241,7 @@ function renderChangelog(){
 
 /* ---------- Export / Import aller lokalen Daten ---------- */
 const ALL_DATA_KEYS = [
-  STATS_KEY_30, PRESET_KEY_30,
+  STATS_KEY_30, PRESET_KEY_30, GAME30_KEY,
   TUTTO_KEY, TUTTO_STATS_KEY, PRESET_KEY_TUTTO,
   YATZY_KEY, YATZY_STATS_KEY, PRESET_KEY_YATZY,
   GAMELOG_KEY
@@ -3057,10 +3266,7 @@ function importAllData(file){
       if(!data || typeof data.values!=='object') throw new Error('invalid');
       showConfirm('Import überschreibt alle vorhandenen lokalen Statistiken und Vorlagen. Fortfahren?', ()=>{
         Object.entries(data.values).forEach(([k,v])=>{ if(ALL_DATA_KEYS.includes(k)) safeSetItem(k, v); });
-        STATS30 = loadStats30(); PRESETS30 = loadPresets30();
-        STATS_TUTTO = loadStatsTutto(); PRESETS_TUTTO = loadPresetsTutto(); loadTutto();
-        STATS_YATZY = loadStatsYatzy(); PRESETS_YATZY = loadPresetsYatzy(); loadYatzy();
-        GAME_LOG = loadGameLog();
+        reloadAllFromStorage();
         render();
         showAlert('Import abgeschlossen.');
       });
@@ -3073,19 +3279,28 @@ function importAllData(file){
 /* ============================================================
    START
    ============================================================ */
+function isGameInProgress(){
+  if(currentGame==='30er') return !!(game30 && game30.phase!=='winner' && game30.phase!=='ranking');
+  if(currentGame==='tutto') return !!(gameTutto && !gameTutto.finished);
+  if(currentGame==='yatzy') return !!(gameYatzy && !gameYatzy.finished);
+  return false;
+}
+function showUpdateToast(onReload){
+  if($('#updateToast')) return;
+  const el = document.createElement('div');
+  el.id = 'updateToast';
+  el.setAttribute('role','status');
+  el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:150;max-width:420px;margin:0 auto;background:var(--felt);border:2px solid var(--gold);color:var(--ivory);padding:10px 12px;border-radius:12px;font-weight:700;font-size:.85rem;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px';
+  el.innerHTML = `<span style="flex:1">✨ Neue Version verfügbar. Die laufende Partie bleibt gespeichert.</span><button class="btn-primary" style="flex:none;padding:8px 12px;font-size:.85rem">Jetzt laden</button>`;
+  el.querySelector('button').onclick = onReload;
+  document.body.appendChild(el);
+}
 render();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js").then(reg=>{
-      // Neue Version im Hintergrund gefunden → sofort aktivieren lassen (Service
-      // Worker ruft bereits skipWaiting()/clients.claim() auf).
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if(!nw) return;
-        nw.addEventListener('statechange', () => {
-          if(nw.state==='activated' && navigator.serviceWorker.controller) reg.update();
-        });
-      });
+      // Neue Versionen aktivieren sich selbst (skipWaiting()/clients.claim()
+      // im Service Worker); der controllerchange-Listener unten lädt dann neu.
       // Regelmässig auf neue Version prüfen, damit Updates nicht erst beim
       // nächsten kompletten App-Neustart bemerkt werden.
       setInterval(()=>reg.update().catch(()=>{}), 60*60*1000);
@@ -3093,11 +3308,18 @@ if ("serviceWorker" in navigator) {
   });
   // Sobald ein neuer Service Worker übernimmt, die Seite einmalig neu laden,
   // damit Updates automatisch ankommen — kein manuelles Cache-Leeren mehr nötig.
+  // Läuft gerade eine Partie, wird nicht mitten im Zug neu geladen: dann
+  // erscheint ein Hinweis, und das Update wird spätestens beim nächsten
+  // Wechsel in den Hintergrund eingespielt. Alle Partien sind gespeichert,
+  // ein Reload setzt also an derselben Stelle wieder an.
+  const hadController = !!navigator.serviceWorker.controller;
   let swRefreshed = false;
+  const doReload = () => { if(swRefreshed) return; swRefreshed = true; flushCloudPush(); window.location.reload(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if(swRefreshed) return;
-    swRefreshed = true;
-    window.location.reload();
+    if(!hadController || swRefreshed) return; // Erstinstallation: kein Reload nötig
+    if(!isGameInProgress() || document.visibilityState==='hidden'){ doReload(); return; }
+    document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') doReload(); });
+    showUpdateToast(doReload);
   });
 }
 </script>
@@ -3158,14 +3380,18 @@ if ("serviceWorker" in navigator) {
 
       window.__fbSignIn = () => signInWithPopup(auth, provider);
       window.__fbSignOut = () => signOut(auth);
+      // Liefert {values, meta, updatedAt} oder null (noch kein Dokument).
       window.__fbPullData = async () => {
         if(!auth.currentUser) return null;
         const snap = await getDoc(doc(db, 'users', auth.currentUser.uid));
-        return snap.exists() ? (snap.data().values || null) : null;
+        return snap.exists() ? snap.data() : null;
       };
-      window.__fbPushData = async (values) => {
+      // Bewusst OHNE {merge:true}: das Dokument wird komplett ersetzt, damit
+      // lokal gelöschte Schlüssel (z. B. eine beendete Partie) auch in der
+      // Cloud verschwinden. "meta" enthält die Änderungszeit pro Schlüssel.
+      window.__fbPushData = async ({values, meta, updatedAt}) => {
         if(!auth.currentUser) return;
-        await setDoc(doc(db, 'users', auth.currentUser.uid), {values, updatedAt:Date.now()}, {merge:true});
+        await setDoc(doc(db, 'users', auth.currentUser.uid), {values, meta, updatedAt});
       };
       window.__fbReady = true;
 
@@ -3175,9 +3401,11 @@ if ("serviceWorker" in navigator) {
     }catch(e){
       console.error('Firebase-Initialisierung fehlgeschlagen — App läuft im Lokal-Modus weiter.', e);
       window.__fbReady = false;
+      if(window.refreshCloudStatus) window.refreshCloudStatus();
     }
   } else {
     window.__fbReady = false;
+    if(window.refreshCloudStatus) window.refreshCloudStatus();
   }
 </script>
 </body>
