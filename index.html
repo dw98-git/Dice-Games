@@ -171,41 +171,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .variant-grid button.on{background:var(--gold);color:var(--pip);border-color:var(--gold)}
 .variant-grid button small{display:block;font-size:.6rem;font-weight:700;opacity:.8}
 
-/* ---------- player list ---------- */
-.player-card{
-  display:flex;align-items:center;gap:12px;
-  background:var(--ivory);color:var(--pip);
-  border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;
-  box-shadow:var(--shadow);
-  transition:opacity .3s, transform .2s;
-  position:relative;overflow:hidden;
-}
-.player-card.current{
-  outline:3px solid var(--gold);
-  transform:scale(1.02);
-}
-.player-card.current::before{
-  content:'AM ZUG';position:absolute;top:0;left:50%;transform:translateX(-50%);
-  background:var(--gold);color:var(--pip);
-  font-size:.6rem;font-weight:800;letter-spacing:.08em;
-  padding:3px 10px;border-bottom-left-radius:8px;border-bottom-right-radius:8px;
-}
-.player-card.dead{opacity:.45;filter:grayscale(1)}
-.player-card.shield{background:var(--ivory-dim)}
-.player-card .pname{flex:1;font-weight:800;font-size:1.05rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.player-card .pname small{display:block;font-size:.65rem;font-weight:800;color:var(--red);letter-spacing:.04em}
-.player-card .plives{
-  font-family:'Bungee',cursive;font-size:1.5rem;line-height:1;
-  min-width:56px;text-align:right;
-}
-.player-card .plives.neg{color:var(--red)}
-.player-card .plives small{font-family:'Nunito',sans-serif;font-size:.6rem;font-weight:800;display:block;color:#8a8577;letter-spacing:.05em}
-.player-card.dead .plives{font-size:1.2rem}
-.hit{animation:hitflash .5s ease}
-@keyframes hitflash{0%{background:#f3c8c2}100%{background:var(--ivory)}}
-.heal{animation:healflash .5s ease}
-@keyframes healflash{0%{background:#d9ecc8}100%{background:var(--ivory)}}
-
 /* setup list */
 .setup-item{display:flex;align-items:center;gap:10px;background:rgba(248,244,230,.08);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .setup-item .n{flex:1;font-weight:800}
@@ -326,9 +291,6 @@ details.gamelog summary{cursor:pointer;font-weight:800;text-transform:uppercase;
   padding:4px 10px;white-space:nowrap;
 }
 
-.tutto-entry{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.tutto-entry .who{font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ivory)}
-.tutto-entry input{width:104px;text-align:right}
 .quick{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 14px}
 .quick button{background:rgba(248,244,230,.08);border:2px solid rgba(248,244,230,.2);color:var(--ivory-dim);padding:7px 11px;font-size:.78rem;border-radius:8px}
 
@@ -396,9 +358,6 @@ tfoot td{border-top:2px solid rgba(248,244,230,.3);font-weight:800;color:var(--g
 .combo-card .cstats div{text-align:center}
 .combo-card .cstats b{display:block;font-family:'Bungee',cursive;color:var(--gold);font-size:1.1rem}
 .combo-card .cstats small{font-size:.62rem;color:var(--ivory-dim);text-transform:uppercase;letter-spacing:.04em}
-.trend-bars{display:flex;align-items:flex-end;gap:4px;height:60px;margin-top:10px}
-.trend-bars .bar-col{flex:1;background:var(--gold);border-radius:3px 3px 0 0;min-height:2px;position:relative}
-.trend-bars .bar-col.neg{background:var(--red)}
 .overview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
 .overview-grid .cell{background:rgba(248,244,230,.08);border-radius:10px;padding:12px 8px;text-align:center}
 .overview-grid .cell b{display:block;font-family:'Bungee',cursive;color:var(--gold);font-size:1.4rem}
@@ -441,6 +400,109 @@ function competitionRanks(values, higherIsBetter=true){
   return values.map(v=>1 + values.filter(o=>higherIsBetter ? o>v : o<v).length);
 }
 function rotateToStart(arr, idx){ const n=arr.length; return Array.from({length:n}, (_,k)=>arr[(idx+k)%n]); }
+
+/* ---------- Gemeinsame UI-Bausteine (von allen drei Spielen genutzt) ---------- */
+// ▲▼-Buttons zum Umsortieren einer Liste; moveFn ist der Name der globalen
+// Funktion (Index, Richtung).
+function reorderButtonsHTML(i, len, moveFn, label){
+  const l = label ? esc(label)+' ' : 'Spieler ';
+  return `<div class="reorder">
+      <button class="btn-ghost" style="padding:4px 8px" onclick="${moveFn}(${i},-1)" ${i===0?'disabled':''} aria-label="${l}nach oben">▲</button>
+      <button class="btn-ghost" style="padding:4px 8px" onclick="${moveFn}(${i},1)" ${i===len-1?'disabled':''} aria-label="${l}nach unten">▼</button>
+    </div>`;
+}
+// Nummerierte Namensliste (Setup-Übersicht / Reihenfolge für die Revanche).
+function orderedNamesHTML(names, moveFn, extraFn){
+  return names.map((n,i)=>`
+    <div class="setup-item">
+      <span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span>
+      <span class="n">${esc(n)}</span>
+      ${moveFn ? reorderButtonsHTML(i, names.length, moveFn, n) : ''}
+      ${extraFn ? extraFn(n,i) : ''}
+    </div>`).join('');
+}
+function swapInPlace(arr, i, dir){
+  const j = i+dir;
+  if(j<0 || j>=arr.length) return false;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  return true;
+}
+
+// Rangliste für Score-Bildschirme. rows: [{val, who, meta}]
+function scoreListHTML(rows, emptyText, shame){
+  if(!rows.length) return `<div class="hint">${emptyText}</div>`;
+  return `<ol class="score-list${shame?' shame':''}">${rows.map(r=>`<li><span class="val">${r.val}</span><span class="who">${r.who}</span>${r.meta!==undefined?`<span class="meta">${r.meta}</span>`:''}</li>`).join('')}</ol>`;
+}
+// Top-10 der Spieler:innen nach einem Zahlenfeld (absteigend, nur Werte > 0).
+function topPlayersBy(players, field, fmtVal){
+  return Object.entries(players).filter(([,v])=>v[field]>0).sort((a,b)=>b[1][field]-a[1][field]).slice(0,10)
+    .map(([n,v])=>({val:fmtVal?fmtVal(v[field],v):`${v[field]}×`, who:esc(n), meta:`${v.games} Spiele`}));
+}
+
+// Protokoll pro Partie (30er, Tutto, Yatzy)
+function addLogTo(game, html, cls){
+  if(!game) return;
+  game.log = game.log || [];
+  game.log.unshift({html, cls:cls||''});
+  if(game.log.length>80) game.log.pop();
+}
+function logPanelHTML(game){
+  if(!game || !game.log || !game.log.length) return '';
+  return `<details class="panel gamelog" open><summary>Protokoll</summary><ul class="log-list">${game.log.map(l=>`<li class="${l.cls}">${l.html}</li>`).join('')}</ul></details>`;
+}
+
+/* ---------- Vorlagen (Presets) — gemeinsame Logik ---------- */
+const MAX_PRESETS = 12;
+function loadPresetList(key){
+  try{
+    const p = JSON.parse(localStorage.getItem(key));
+    if(Array.isArray(p)) return p.filter(v=>v && typeof v.name==='string' && Array.isArray(v.players));
+  }catch(e){}
+  return [];
+}
+// Liest den Namen aus dem Eingabefeld und fügt die Vorlage ein bzw. ersetzt
+// eine gleichnamige. Gibt false zurück, wenn nichts gespeichert wurde.
+function upsertPreset(list, inputId, build){
+  const inp = $('#'+inputId);
+  const name = (inp && inp.value || '').trim();
+  if(!name){ if(inp) inp.focus(); return false; }
+  const idx = list.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
+  if(idx<0 && list.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return false; }
+  const preset = {name, ...build(), d:Date.now()};
+  if(idx>=0) list[idx] = preset; else list.push(preset);
+  return true;
+}
+function confirmDeletePreset(list, i, onDone){
+  const v = list[i];
+  if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{ list.splice(i,1); onDone(); });
+}
+function presetListHTML(list, loadFn, deleteFn, describe){
+  if(!list.length) return '';
+  return `
+      <div class="panel">
+        <h2>Vorlage laden</h2>
+        ${list.map((v,i)=>`
+          <div class="preset-item">
+            <div class="pn"><b>${esc(v.name)}</b><small>${describe(v)}</small></div>
+            <div class="pbtns">
+              <button class="btn-ivory" onclick="${loadFn}(${i})">Laden</button>
+              <button class="btn-ghost" onclick="${deleteFn}(${i})" aria-label="Vorlage ${esc(v.name)} löschen">✕</button>
+            </div>
+          </div>`).join('')}
+        <div class="hint">${list.length} von ${MAX_PRESETS} Vorlagen belegt.</div>
+      </div>`;
+}
+function presetSaveHTML(inputId, saveFn, hint){
+  return `
+      <div class="panel">
+        <h2>Als Vorlage speichern</h2>
+        <div class="hint" style="margin:0 0 10px">${hint}</div>
+        <div class="row">
+          <input type="text" id="${inputId}" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')${saveFn}()">
+          <button class="btn-ivory" onclick="${saveFn}()" style="flex:none">Speichern</button>
+        </div>
+      </div>`;
+}
 
 /* ---------- Gemeinsame "Wer beginnt?"-Auswahl (vor Spielstart/Revanche) ---------- */
 let starterPickState = null; // {names, title, idx, onConfirm, onBack}
@@ -923,6 +985,7 @@ function renderGamePicker(){
 }
 function chooseGame(g){
   currentGame = g;
+  statsTab = 'overview';
   currentView = 'play';
   render();
 }
@@ -974,6 +1037,7 @@ let lastScreenKey = null;
 function screenKey(){
   let detail = '';
   if(starterPickState) detail = 'pick';
+  else if(currentView==='scores') detail = statsTab;
   else if(currentGame==='30er') detail = game30 ? game30.phase : 'setup'+setupStep30;
   else if(currentGame==='tutto') detail = gameTutto ? 'game' : 'setup'+setupStepTutto;
   else if(currentGame==='yatzy') detail = gameYatzy ? (gameYatzy.finished?'done':'game') : 'setup'+setupStepYatzy;
@@ -1024,13 +1088,13 @@ function renderScreen(){
   if(currentGame==='__changelog__'){ renderChangelog(); return; }
   if(!currentGame){ renderGamePicker(); return; }
   if(currentGame==='30er'){
-    if(currentView==='scores') renderScores30(); else render30();
+    if(currentView==='scores') (statsTab==='h2h' ? showH2H30() : renderScores30()); else render30();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   } else if(currentGame==='tutto'){
-    if(currentView==='scores') renderScoresTutto(); else renderTutto();
+    if(currentView==='scores') (statsTab==='h2h' ? showH2HTutto() : renderScoresTutto()); else renderTutto();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   } else if(currentGame==='yatzy'){
-    if(currentView==='scores') renderScoresYatzy(); else renderYatzy();
+    if(currentView==='scores') (statsTab==='h2h' ? showH2HYatzy() : renderScoresYatzy()); else renderYatzy();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   }
 }
@@ -1049,31 +1113,12 @@ const VARIANTS30 = [10,15,20,25,30,35,40]; // Zielwert; Würfelanzahl = Ziel/5
 function diceFor(t){ return t/5; }
 
 /* ---------- Presets (Vorlagen) ---------- */
-const MAX_PRESETS = 12;
 const PRESET_KEY_30 = 'dreissiger-presets-v1';
-function loadPresets30(){
-  try{
-    const p = JSON.parse(localStorage.getItem(PRESET_KEY_30));
-    if(Array.isArray(p)) return p;
-  }catch(e){}
-  return [];
-}
+function loadPresets30(){ return loadPresetList(PRESET_KEY_30).filter(v=>v.opts && typeof v.opts==='object'); }
 let PRESETS30 = loadPresets30();
 function savePresets30(){ safeSetItem(PRESET_KEY_30, JSON.stringify(PRESETS30)); }
-
 function saveCurrentPreset30(){
-  const nameInput = $('#presetNameInput');
-  const name = (nameInput && nameInput.value || '').trim();
-  if(!name){ if(nameInput) nameInput.focus(); return; }
-  const preset = {
-    name,
-    players: setupPlayers30.map(p=>p.name),
-    opts: {...setupOpts30},
-    d: Date.now()
-  };
-  const idx = PRESETS30.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
-  if(idx<0 && PRESETS30.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return; }
-  if(idx>=0) PRESETS30[idx]=preset; else PRESETS30.push(preset);
+  if(!upsertPreset(PRESETS30, 'presetNameInput', ()=>({players:setupPlayers30.map(p=>p.name), opts:{...setupOpts30}}))) return;
   savePresets30();
   render();
 }
@@ -1081,18 +1126,11 @@ function loadPreset30(i){
   const v = PRESETS30[i];
   if(!v) return;
   setupPlayers30 = v.players.map(n=>({name:n}));
-  setupOpts30 = {...v.opts};
+  setupOpts30 = {...setupOpts30, ...v.opts};
   setupStep30 = 1; // Schritt 1, damit die Reihenfolge per ▲▼ direkt anpassbar ist
   render();
 }
-function deletePreset30(i){
-  const v = PRESETS30[i];
-  if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{
-    PRESETS30.splice(i,1);
-    savePresets30();
-    render();
-  });
-}
+function deletePreset30(i){ confirmDeletePreset(PRESETS30, i, ()=>{ savePresets30(); render(); }); }
 
 /* ---------- Statistiken ---------- */
 function loadStats30(){
@@ -1161,23 +1199,17 @@ function avgDuration30(){
   if(!STATS30.durations.length) return null;
   return STATS30.durations.reduce((a,b)=>a+b,0)/STATS30.durations.length;
 }
-function addLog30(html, cls){ if(game30){ game30.log = game30.log || []; game30.log.unshift({html, cls:cls||''}); if(game30.log.length>80) game30.log.pop(); } }
+function addLog30(html, cls){ addLogTo(game30, html, cls); }
 function fmtDate(ts){ return new Date(ts).toLocaleDateString('de-CH'); }
-function logHTML30(){
-  if(!game30 || !game30.log || !game30.log.length) return '';
-  return `<details class="panel gamelog" open><summary>Protokoll</summary><ul class="log-list">${game30.log.map(l=>`<li class="${l.cls}">${l.html}</li>`).join('')}</ul></details>`;
-}
+function logHTML30(){ return logPanelHTML(game30); }
 function renderScores30(){
-  const byWins = Object.entries(STATS30.players).filter(([,v])=>v.wins>0).sort((a,b)=>b[1].wins-a[1].wins).slice(0,10);
-  const byDeaths = Object.entries(STATS30.players).filter(([,v])=>v.deaths>0).sort((a,b)=>b[1].deaths-a[1].deaths).slice(0,10);
-  const byAttacks = Object.entries(STATS30.players).filter(([,v])=>v.attacksDealt>0).sort((a,b)=>b[1].attacksDealt-a[1].attacksDealt).slice(0,10);
   const byLowest = Object.entries(STATS30.players).filter(([,v])=>v.lowestRoll!==null).sort((a,b)=>a[1].lowestRoll-b[1].lowestRoll).slice(0,10);
   const empty = t => `<div class="hint">${t}</div>`;
   const avgDur = avgDuration30();
 
   // Nach Würfelanzahl filterbar, da z.B. ein -24-Fehlwurf bei 8 Würfeln etwas
   // anderes bedeutet als bei 2 Würfeln (unterschiedliche Wertebereiche).
-  const scoreFilter = STATS30.scoreFilter || 0;
+  const scoreFilter = scoreFilter30;
   const diceSet = [...new Set([...STATS30.steals, ...STATS30.rolls, ...STATS30.lowestScores].map(e=>e.dice))].sort((a,b)=>a-b);
   const flt = arr => (scoreFilter ? arr.filter(e=>e.dice===scoreFilter) : arr).slice(0,10);
   const steals = flt(STATS30.steals), rolls = flt(STATS30.rolls), lowestScores = flt(STATS30.lowestScores);
@@ -1187,19 +1219,19 @@ function renderScores30(){
     <div class="sub">Statistiken bleiben lokal auf diesem Gerät gespeichert</div>
     <div class="stat-tabs">
       <button class="stat-tab on">📊 Übersicht</button>
-      <button class="stat-tab" onclick="showH2H30()">⚔️ Kopf-an-Kopf</button>
+      <button class="stat-tab" onclick="setStatsTab('h2h')">⚔️ Kopf-an-Kopf</button>
     </div>
     ${avgDur ? `<div class="panel"><h2>⏱ Spieldauer</h2><div class="hint" style="margin:0">Ø ${fmtDuration(avgDur)} über ${STATS30.durations.length} beendete${STATS30.durations.length===1?'s':''} Spiel${STATS30.durations.length===1?'':'e'}.</div></div>` : ''}
     <div class="panel"><h2>🏆 Hall of Fame</h2>
-      ${byWins.length ? `<ol class="score-list">${byWins.map(([n,v])=>`<li><span class="val">${v.wins}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch keine Siege gespeichert.')}
+      ${scoreListHTML(topPlayersBy(STATS30.players, 'wins'), 'Noch keine Siege gespeichert.')}
     </div>
     <div class="panel"><h2>🙈 Hall of Shame</h2>
       <div class="hint" style="margin:-4px 0 8px">Wer am häufigsten auf 0/unter 0 gefallen ist.</div>
-      ${byDeaths.length ? `<ol class="score-list shame">${byDeaths.map(([n,v])=>`<li><span class="val">${v.deaths}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch keine Ausschiede oder Minus-Stürze registriert.')}
+      ${scoreListHTML(topPlayersBy(STATS30.players, 'deaths'), 'Noch keine Ausschiede oder Minus-Stürze registriert.', true)}
     </div>
     <div class="panel"><h2>⚔️ Meiste Abzüge ausgeteilt</h2>
       <div class="hint" style="margin:-4px 0 8px">Wer am häufigsten erfolgreich angegriffen hat.</div>
-      ${byAttacks.length ? `<ol class="score-list">${byAttacks.map(([n,v])=>`<li><span class="val">${v.attacksDealt}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch keine Angriffe registriert.')}
+      ${scoreListHTML(topPlayersBy(STATS30.players, 'attacksDealt'), 'Noch keine Angriffe registriert.')}
     </div>
     ${diceSet.length>1 ? `<div class="chips" role="group" aria-label="Nach Würfelanzahl filtern">
       <button class="chip ${scoreFilter===0?'on':''}" onclick="setScoreFilter30(0)">Alle</button>
@@ -1223,11 +1255,13 @@ function renderScores30(){
     <div style="height:8px"></div>
     <button class="btn-ghost btn-wide" onclick="backToPicker()">← Zur Spielauswahl</button>`;
 }
-function setScoreFilter30(n){ STATS30.scoreFilter = n; render(); }
+// Reiner UI-Zustand: wird bewusst NICHT mit den Statistiken gespeichert/gesynct.
+let scoreFilter30 = 0;
+function setScoreFilter30(n){ scoreFilter30 = n; render(); }
 function showH2H30(){
   const names = Object.keys(STATS30.players).sort((a,b)=>a.localeCompare(b,'de'));
   renderH2HScreen({
-    title:'30er&#8209;Spiel', backFn:'renderScores30', names,
+    title:'30er&#8209;Spiel', names,
     compute:(a,b)=>({
       aWins: STATS30.players[a] ? STATS30.players[a].wins : 0,
       bWins: STATS30.players[b] ? STATS30.players[b].wins : 0,
@@ -1292,33 +1326,15 @@ function renderSetup30(){
 
   let body = '';
   if(step===1){
-    const list = setupPlayers30.map((p,i)=>`
-      <div class="setup-item">
-        <span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span>
-        <span class="n">${esc(p.name)}</span>
-        <div class="reorder">
-          <button class="btn-ghost" style="padding:4px 8px" onclick="movePlayer30(${i},-1)" ${i===0?'disabled':''} aria-label="${esc(p.name)} nach oben">▲</button>
-          <button class="btn-ghost" style="padding:4px 8px" onclick="movePlayer30(${i},1)" ${i===setupPlayers30.length-1?'disabled':''} aria-label="${esc(p.name)} nach unten">▼</button>
-        </div>
-        <button class="x" aria-label="${esc(p.name)} entfernen" onclick="removePlayer30(${i})">✕</button>
-      </div>`).join('');
+    const list = orderedNamesHTML(setupPlayers30.map(p=>p.name), 'movePlayer30',
+      (n,i)=>`<button class="x" aria-label="${esc(n)} entfernen" onclick="removePlayer30(${i})">✕</button>`);
 
     const variants = VARIANTS30.map(t=>`
       <button class="${setupOpts30.target===t?'on':''}" onclick="setTarget30(${t})">${t}er<small>${diceFor(t)} Würfel</small></button>
     `).join('');
 
-    const presetList = PRESETS30.length ? `
-      <div class="panel">
-        <h2>Vorlage laden</h2>
-        ${PRESETS30.map((v,i)=>`
-          <div class="preset-item">
-            <div class="pn"><b>${esc(v.name)}</b><small>${v.players.map(esc).join(', ')} · ${v.opts.target}er · ${v.opts.zeroRule?'0er-Regel':'Instant-Death'}</small></div>
-            <div class="pbtns">
-              <button class="btn-ivory" onclick="loadPreset30(${i})">Laden</button>
-              <button class="btn-ghost" onclick="deletePreset30(${i})" aria-label="Vorlage löschen">✕</button>
-            </div>
-          </div>`).join('')}
-      </div>` : '';
+    const presetList = presetListHTML(PRESETS30, 'loadPreset30', 'deletePreset30',
+      v=>`${v.players.map(esc).join(', ')} · ${v.opts.target}er · ${v.opts.zeroRule?'0er-Regel':'Instant-Death'}`);
 
     body = `
       ${presetList}
@@ -1372,16 +1388,9 @@ function renderSetup30(){
       <div class="panel">
         <h2>Übersicht</h2>
         <div class="hint" style="margin:0 0 10px">${setupOpts30.target}er-Spiel · ${diceFor(setupOpts30.target)} Würfel · ${setupOpts30.zeroRule?`0er-Regel (Ende bei ${setupOpts30.zeroLimit} unter 0)`:'Instant-Death'} · Abzüge ${setupOpts30.direction==='next'?'im Uhrzeigersinn':'gegen den Uhrzeigersinn'}</div>
-        ${setupPlayers30.map((p,i)=>`<div class="setup-item"><span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span><span class="n">${esc(p.name)}</span></div>`).join('')}
+        ${orderedNamesHTML(setupPlayers30.map(p=>p.name))}
       </div>
-      <div class="panel">
-        <h2>Als Vorlage speichern</h2>
-        <div class="hint" style="margin:0 0 10px">Speichert Spieler und Regeln unter einem Namen — praktisch für den nächsten Spieleabend.</div>
-        <div class="row">
-          <input type="text" id="presetNameInput" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')saveCurrentPreset30()">
-          <button class="btn-ivory" onclick="saveCurrentPreset30()" style="flex:none">Speichern</button>
-        </div>
-      </div>
+      ${presetSaveHTML('presetNameInput', 'saveCurrentPreset30', 'Speichert Spieler und Regeln unter einem Namen — praktisch für den nächsten Spieleabend.')}
     `;
   }
 
@@ -1420,12 +1429,7 @@ function addPlayer30(){
   render();
 }
 function removePlayer30(i){ setupPlayers30.splice(i,1); render(); }
-function movePlayer30(i, dir){
-  const j = i+dir;
-  if(j<0 || j>=setupPlayers30.length) return;
-  [setupPlayers30[i], setupPlayers30[j]] = [setupPlayers30[j], setupPlayers30[i]];
-  render();
-}
+function movePlayer30(i, dir){ if(swapInPlace(setupPlayers30, i, dir)) render(); }
 
 function startGame30_pickStarter(){
   if(setupPlayers30.length<2) return;
@@ -1833,28 +1837,15 @@ function directionPickerHTML30(){
 }
 function setDirRematch30(d){ game30.direction = d; render(); }
 
-function reorderPickerHTML30(){
-  const list = game30.players.map((p,i)=>`
-    <div class="setup-item">
-      <span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span>
-      <span class="n">${esc(p.name)}</span>
-      <div class="reorder">
-        <button class="btn-ghost" style="padding:4px 8px" onclick="moveRematchPlayer30(${i},-1)" ${i===0?'disabled':''} aria-label="${esc(p.name)} nach oben">▲</button>
-        <button class="btn-ghost" style="padding:4px 8px" onclick="moveRematchPlayer30(${i},1)" ${i===game30.players.length-1?'disabled':''} aria-label="${esc(p.name)} nach unten">▼</button>
-      </div>
-    </div>`).join('');
+function rematchOrderHTML(names, moveFn){
   return `
     <div class="panel" style="text-align:left">
       <h2>Reihenfolge für die nächste Runde</h2>
-      ${list}
+      ${orderedNamesHTML(names, moveFn)}
     </div>`;
 }
-function moveRematchPlayer30(i, dir){
-  const j = i+dir;
-  if(j<0 || j>=game30.players.length) return;
-  [game30.players[i], game30.players[j]] = [game30.players[j], game30.players[i]];
-  render();
-}
+function reorderPickerHTML30(){ return rematchOrderHTML(game30.players.map(p=>p.name), 'moveRematchPlayer30'); }
+function moveRematchPlayer30(i, dir){ if(swapInPlace(game30.players, i, dir)) render(); }
 
 function renderRanking30(){
   const sorted = [...game30.players].sort((a,b)=>(b.lives??-Infinity)-(a.lives??-Infinity));
@@ -1958,7 +1949,7 @@ function loadTutto(){
     const raw = localStorage.getItem(TUTTO_KEY);
     if(!raw) return;
     const s = JSON.parse(raw);
-    if(s && s.players && s.players.length){
+    if(s && Array.isArray(s.players) && s.players.length && Array.isArray(s.rounds)){
       gameTutto = s;
       // Rückwärtskompatibel: ältere gespeicherte Partien kannten den
       // Zug-für-Zug-Ablauf noch nicht.
@@ -2039,29 +2030,14 @@ function totalsTutto(){
 
 /* ---------- Presets (Vorlagen) ---------- */
 const PRESET_KEY_TUTTO = 'tutto-presets-v1';
-function loadPresetsTutto(){
-  try{
-    const p = JSON.parse(localStorage.getItem(PRESET_KEY_TUTTO));
-    if(Array.isArray(p)) return p;
-  }catch(e){}
-  return [];
-}
+function loadPresetsTutto(){ return loadPresetList(PRESET_KEY_TUTTO); }
 let PRESETS_TUTTO = loadPresetsTutto();
 function savePresetsTutto(){ safeSetItem(PRESET_KEY_TUTTO, JSON.stringify(PRESETS_TUTTO)); }
-
 function saveCurrentPresetTutto(){
-  const nameInput = $('#presetNameInputTutto');
-  const name = (nameInput && nameInput.value || '').trim();
-  if(!name){ if(nameInput) nameInput.focus(); return; }
-  const preset = {
-    name,
+  if(!upsertPreset(PRESETS_TUTTO, 'presetNameInputTutto', ()=>({
     players: setupPlayersTutto.filter(n=>n.trim()),
-    target: validTargetTutto(setupTargetTutto) ? setupTargetTutto : 6000,
-    d: Date.now()
-  };
-  const idx = PRESETS_TUTTO.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
-  if(idx<0 && PRESETS_TUTTO.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return; }
-  if(idx>=0) PRESETS_TUTTO[idx]=preset; else PRESETS_TUTTO.push(preset);
+    target: validTargetTutto(setupTargetTutto) ? setupTargetTutto : 6000
+  }))) return;
   savePresetsTutto();
   render();
 }
@@ -2074,14 +2050,7 @@ function loadPresetTutto(i){
   setupStepTutto = 1; // Schritt 1, damit die Reihenfolge per ▲▼ direkt anpassbar ist
   render();
 }
-function deletePresetTutto(i){
-  const v = PRESETS_TUTTO[i];
-  if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{
-    PRESETS_TUTTO.splice(i,1);
-    savePresetsTutto();
-    render();
-  });
-}
+function deletePresetTutto(i){ confirmDeletePreset(PRESETS_TUTTO, i, ()=>{ savePresetsTutto(); render(); }); }
 
 /* ---------- Setup-Wizard (2 Schritte) ---------- */
 let setupPlayersTutto = ['',''];
@@ -2103,25 +2072,12 @@ function renderSetupTutto(){
     const rows = setupPlayersTutto.map((name,i)=>`
       <div class="row" style="margin-bottom:8px;align-items:center">
         <input type="text" data-tp="${i}" value="${esc(name)}" placeholder="Spielername ${i+1}" maxlength="20" autocomplete="off" list="playerNamesListTutto">
-        <div class="reorder">
-          <button class="btn-ghost" style="padding:4px 8px" onclick="moveTuttoField(${i},-1)" ${i===0?'disabled':''} aria-label="Spieler nach oben">▲</button>
-          <button class="btn-ghost" style="padding:4px 8px" onclick="moveTuttoField(${i},1)" ${i===setupPlayersTutto.length-1?'disabled':''} aria-label="Spieler nach unten">▼</button>
-        </div>
+        ${reorderButtonsHTML(i, setupPlayersTutto.length, 'moveTuttoField')}
         <button class="btn-ghost" style="flex:none;padding:12px 14px" onclick="removeTuttoField(${i})" ${setupPlayersTutto.length<=2?'disabled':''} aria-label="Spieler entfernen">✕</button>
       </div>`).join('');
 
-    const presetList = PRESETS_TUTTO.length ? `
-      <div class="panel">
-        <h2>Vorlage laden</h2>
-        ${PRESETS_TUTTO.map((v,i)=>`
-          <div class="preset-item">
-            <div class="pn"><b>${esc(v.name)}</b><small>${v.players.map(esc).join(', ')} · Ziel ${fmtNum(v.target)}</small></div>
-            <div class="pbtns">
-              <button class="btn-ivory" onclick="loadPresetTutto(${i})">Laden</button>
-              <button class="btn-ghost" onclick="deletePresetTutto(${i})" aria-label="Vorlage löschen">✕</button>
-            </div>
-          </div>`).join('')}
-      </div>` : '';
+    const presetList = presetListHTML(PRESETS_TUTTO, 'loadPresetTutto', 'deletePresetTutto',
+      v=>`${v.players.map(esc).join(', ')} · Ziel ${fmtNum(+v.target||6000)}`);
 
     body = `
       ${presetList}
@@ -2141,16 +2097,9 @@ function renderSetupTutto(){
       <div class="panel">
         <h2>Übersicht</h2>
         <div class="hint" style="margin:0 0 10px">Ziel: ${fmtNum(setupTargetTutto)} Punkte</div>
-        ${names.map((n,i)=>`<div class="setup-item"><span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span><span class="n">${esc(n)}</span></div>`).join('')}
+        ${orderedNamesHTML(names)}
       </div>
-      <div class="panel">
-        <h2>Als Vorlage speichern</h2>
-        <div class="hint" style="margin:0 0 10px">Speichert Spieler und Zielpunktzahl unter einem Namen — praktisch für den nächsten Spieleabend.</div>
-        <div class="row">
-          <input type="text" id="presetNameInputTutto" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')saveCurrentPresetTutto()">
-          <button class="btn-ivory" onclick="saveCurrentPresetTutto()" style="flex:none">Speichern</button>
-        </div>
-      </div>
+      ${presetSaveHTML('presetNameInputTutto', 'saveCurrentPresetTutto', 'Speichert Spieler und Zielpunktzahl unter einem Namen — praktisch für den nächsten Spieleabend.')}
     `;
   }
 
@@ -2184,12 +2133,7 @@ function setupNextTutto(){
 }
 function addTuttoField(){ if(setupPlayersTutto.length<10){ setupPlayersTutto.push(''); render(); } }
 function removeTuttoField(i){ if(setupPlayersTutto.length>2){ setupPlayersTutto.splice(i,1); render(); } }
-function moveTuttoField(i, dir){
-  const j = i+dir;
-  if(j<0 || j>=setupPlayersTutto.length) return;
-  [setupPlayersTutto[i], setupPlayersTutto[j]] = [setupPlayersTutto[j], setupPlayersTutto[i]];
-  render();
-}
+function moveTuttoField(i, dir){ if(swapInPlace(setupPlayersTutto, i, dir)) render(); }
 
 function startTutto_pickStarter(){
   // Die Eingaben im Setup bleiben unverändert (kein "Max (2)" nach "Zurück");
@@ -2216,11 +2160,8 @@ function startTutto(){
 }
 
 /* ---------- Protokoll ---------- */
-function addLogTutto(html, cls){ if(gameTutto){ gameTutto.log = gameTutto.log || []; gameTutto.log.unshift({html, cls:cls||''}); if(gameTutto.log.length>80) gameTutto.log.pop(); } }
-function logHTMLTutto(){
-  if(!gameTutto || !gameTutto.log || !gameTutto.log.length) return '';
-  return `<details class="panel gamelog" open><summary>Protokoll</summary><ul class="log-list">${gameTutto.log.map(l=>`<li class="${l.cls}">${l.html}</li>`).join('')}</ul></details>`;
-}
+function addLogTutto(html, cls){ addLogTo(gameTutto, html, cls); }
+function logHTMLTutto(){ return logPanelHTML(gameTutto); }
 function liveTotalsTutto(){
   const t = totalsTutto();
   return t.map((v,i)=>v + (gameTutto.roundInProgress[i]||0));
@@ -2369,7 +2310,6 @@ function kleeblattWinTutto(){
     recordWinStreakTutto(winnerName, gameTutto.players);
     saveStatsTutto();
     addLogTutto(`🍀 <b>${esc(winnerName)}</b> würfelt Kleeblatt zweimal — Spiel endet sofort!`, 'round');
-    queueFX('good', `🍀 Kleeblatt! ${winnerName} gewinnt!`);
     gameTutto.winner = {name:winnerName, score:finalTotal, kleeblatt:true};
     gameTutto.logEntryId = addGameLogEntry('tutto', winnerName, gameTutto.players.slice(), {score:finalTotal, kleeblatt:true});
     saveTutto();
@@ -2444,7 +2384,6 @@ function checkWinTutto(){
   recordWinStreakTutto(ws, gameTutto.players);
   saveStatsTutto();
   addLogTutto(`🏆 <b>${esc(name)}</b> ${ws.length>1?'teilen sich den Sieg':'gewinnt'} mit ${fmtNum(best)} Punkten.`, 'round');
-  queueFX('good', `🏆 ${name} ${ws.length>1?'teilen sich den Sieg':'gewinnt'}!`);
   gameTutto.winner = {name, score:best, shared:ws.length>1};
   gameTutto.logEntryId = addGameLogEntry('tutto', ws, gameTutto.players.slice(), {score:best});
   return true;
@@ -2462,27 +2401,25 @@ function renderWinnerTutto(name, score, viaKleeblatt, shared){
 }
 
 function renderScoresTutto(){
-  const byWins = Object.entries(STATS_TUTTO.players).filter(([,v])=>v.wins>0).sort((a,b)=>b[1].wins-a[1].wins).slice(0,10);
   const byAvg = Object.entries(STATS_TUTTO.players)
     .filter(([,v])=>v.totalRounds>0)
     .map(([n,v])=>[n, v, v.totalPoints/v.totalRounds])
     .sort((a,b)=>b[2]-a[2]).slice(0,10);
   const byStreak = Object.entries(STATS_TUTTO.players).filter(([,v])=>v.maxStreak>0).sort((a,b)=>b[1].maxStreak-a[1].maxStreak).slice(0,10);
-  const byKleeblatt = Object.entries(STATS_TUTTO.players).filter(([,v])=>v.kleeblattWins>0).sort((a,b)=>b[1].kleeblattWins-a[1].kleeblattWins).slice(0,10);
   const empty = t => `<div class="hint">${t}</div>`;
   app.innerHTML = `
     ${brandTitle('Tutto!')}
     <div class="sub">Statistiken bleiben lokal auf diesem Gerät gespeichert</div>
     <div class="stat-tabs">
       <button class="stat-tab on">📊 Übersicht</button>
-      <button class="stat-tab" onclick="showH2HTutto()">⚔️ Kopf-an-Kopf</button>
+      <button class="stat-tab" onclick="setStatsTab('h2h')">⚔️ Kopf-an-Kopf</button>
     </div>
     <div class="panel"><h2>🏆 Hall of Fame</h2>
-      ${byWins.length ? `<ol class="score-list">${byWins.map(([n,v])=>`<li><span class="val">${v.wins}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch keine Siege gespeichert.')}
+      ${scoreListHTML(topPlayersBy(STATS_TUTTO.players, 'wins'), 'Noch keine Siege gespeichert.')}
     </div>
     <div class="panel"><h2>🍀 Kleeblatt-Siege</h2>
       <div class="hint" style="margin:-4px 0 8px">Wie oft eine Partie durch Kleeblatt (2×) sofort beendet wurde.</div>
-      ${byKleeblatt.length ? `<ol class="score-list">${byKleeblatt.map(([n,v])=>`<li><span class="val">${v.kleeblattWins}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch kein Kleeblatt-Sieg registriert.')}
+      ${scoreListHTML(topPlayersBy(STATS_TUTTO.players, 'kleeblattWins'), 'Noch kein Kleeblatt-Sieg registriert.')}
     </div>
     <div class="panel"><h2>🔥 Beste Siegesserie</h2>
       <div class="hint" style="margin:-4px 0 8px">Wie viele Spiele in Folge jemand am Stück gewonnen hat.</div>
@@ -2505,7 +2442,7 @@ function renderScoresTutto(){
 function showH2HTutto(){
   const names = Object.keys(STATS_TUTTO.players).sort((a,b)=>a.localeCompare(b,'de'));
   renderH2HScreen({
-    title:'Tutto!', backFn:'renderScoresTutto', names,
+    title:'Tutto!', names,
     compute:(a,b)=>({
       aWins: STATS_TUTTO.players[a] ? STATS_TUTTO.players[a].wins : 0,
       bWins: STATS_TUTTO.players[b] ? STATS_TUTTO.players[b].wins : 0,
@@ -2559,7 +2496,7 @@ function loadYatzy(){
     const raw = localStorage.getItem(YATZY_KEY);
     if(!raw) return;
     const s = JSON.parse(raw);
-    if(s && s.players && s.players.length) gameYatzy = s;
+    if(s && Array.isArray(s.players) && s.players.length && Array.isArray(s.scores) && s.scores.length===s.players.length) gameYatzy = s;
   }catch(e){}
 }
 function saveYatzy(){ safeSetItem(YATZY_KEY, JSON.stringify(gameYatzy)); }
@@ -2587,27 +2524,11 @@ function statPlayerYatzy(name){
 }
 
 /* ---------- Presets ---------- */
-function loadPresetsYatzy(){
-  try{
-    const p = JSON.parse(localStorage.getItem(PRESET_KEY_YATZY));
-    if(Array.isArray(p)) return p;
-  }catch(e){}
-  return [];
-}
+function loadPresetsYatzy(){ return loadPresetList(PRESET_KEY_YATZY); }
 let PRESETS_YATZY = loadPresetsYatzy();
 function savePresetsYatzy(){ safeSetItem(PRESET_KEY_YATZY, JSON.stringify(PRESETS_YATZY)); }
 function saveCurrentPresetYatzy(){
-  const nameInput = $('#presetNameInputYatzy');
-  const name = (nameInput && nameInput.value || '').trim();
-  if(!name){ if(nameInput) nameInput.focus(); return; }
-  const preset = {
-    name,
-    players: setupPlayersYatzy.filter(n=>n.trim()),
-    d: Date.now()
-  };
-  const idx = PRESETS_YATZY.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
-  if(idx<0 && PRESETS_YATZY.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return; }
-  if(idx>=0) PRESETS_YATZY[idx]=preset; else PRESETS_YATZY.push(preset);
+  if(!upsertPreset(PRESETS_YATZY, 'presetNameInputYatzy', ()=>({players:setupPlayersYatzy.filter(n=>n.trim())}))) return;
   savePresetsYatzy();
   render();
 }
@@ -2619,14 +2540,7 @@ function loadPresetYatzy(i){
   setupStepYatzy = 1; // Schritt 1, damit die Reihenfolge per ▲▼ direkt anpassbar ist
   render();
 }
-function deletePresetYatzy(i){
-  const v = PRESETS_YATZY[i];
-  if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{
-    PRESETS_YATZY.splice(i,1);
-    savePresetsYatzy();
-    render();
-  });
-}
+function deletePresetYatzy(i){ confirmDeletePreset(PRESETS_YATZY, i, ()=>{ savePresetsYatzy(); render(); }); }
 
 /* ---------- Punkte-Helfer ---------- */
 const UPPER_CAT_MULTIPLIER = {ones:1, twos:2, threes:3, fours:4, fives:5, sixes:6};
@@ -2664,25 +2578,11 @@ function renderSetupYatzy(){
     const rows = setupPlayersYatzy.map((name,i)=>`
       <div class="row" style="margin-bottom:8px;align-items:center">
         <input type="text" data-yp="${i}" value="${esc(name)}" placeholder="Spielername ${i+1}" maxlength="20" autocomplete="off" list="playerNamesListYatzy">
-        <div class="reorder">
-          <button class="btn-ghost" style="padding:4px 8px" onclick="moveYatzyField(${i},-1)" ${i===0?'disabled':''} aria-label="Spieler nach oben">▲</button>
-          <button class="btn-ghost" style="padding:4px 8px" onclick="moveYatzyField(${i},1)" ${i===setupPlayersYatzy.length-1?'disabled':''} aria-label="Spieler nach unten">▼</button>
-        </div>
+        ${reorderButtonsHTML(i, setupPlayersYatzy.length, 'moveYatzyField')}
         <button class="btn-ghost" style="flex:none;padding:12px 14px" onclick="removeYatzyField(${i})" ${setupPlayersYatzy.length<=2?'disabled':''} aria-label="Spieler entfernen">✕</button>
       </div>`).join('');
 
-    const presetList = PRESETS_YATZY.length ? `
-      <div class="panel">
-        <h2>Vorlage laden</h2>
-        ${PRESETS_YATZY.map((v,i)=>`
-          <div class="preset-item">
-            <div class="pn"><b>${esc(v.name)}</b><small>${v.players.map(esc).join(', ')}</small></div>
-            <div class="pbtns">
-              <button class="btn-ivory" onclick="loadPresetYatzy(${i})">Laden</button>
-              <button class="btn-ghost" onclick="deletePresetYatzy(${i})" aria-label="Vorlage löschen">✕</button>
-            </div>
-          </div>`).join('')}
-      </div>` : '';
+    const presetList = presetListHTML(PRESETS_YATZY, 'loadPresetYatzy', 'deletePresetYatzy', v=>v.players.map(esc).join(', '));
 
     body = `
       ${presetList}
@@ -2700,16 +2600,9 @@ function renderSetupYatzy(){
       <div class="panel">
         <h2>Übersicht</h2>
         <div class="hint" style="margin:0 0 10px">Yahtzee-Style · 13 Kategorien · oberer Bonus ab ${UPPER_BONUS_THRESHOLD}</div>
-        ${names.map((n,i)=>`<div class="setup-item"><span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span><span class="n">${esc(n)}</span></div>`).join('')}
+        ${orderedNamesHTML(names)}
       </div>
-      <div class="panel">
-        <h2>Als Vorlage speichern</h2>
-        <div class="hint" style="margin:0 0 10px">Speichert die Spieler unter einem Namen — praktisch für den nächsten Spieleabend.</div>
-        <div class="row">
-          <input type="text" id="presetNameInputYatzy" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')saveCurrentPresetYatzy()">
-          <button class="btn-ivory" onclick="saveCurrentPresetYatzy()" style="flex:none">Speichern</button>
-        </div>
-      </div>
+      ${presetSaveHTML('presetNameInputYatzy', 'saveCurrentPresetYatzy', 'Speichert die Spieler unter einem Namen — praktisch für den nächsten Spieleabend.')}
     `;
   }
 
@@ -2733,19 +2626,13 @@ function renderSetupYatzy(){
 }
 function setupNextYatzy(){
   const names = setupPlayersYatzy.map(n=>n.trim()).filter(Boolean);
-  if(names.length<1){ showAlert('Mindestens einen Spieler eintragen.'); return; }
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
   setupStepYatzy++;
   render();
 }
 function addYatzyField(){ if(setupPlayersYatzy.length<8){ setupPlayersYatzy.push(''); render(); } }
 function removeYatzyField(i){ if(setupPlayersYatzy.length>2){ setupPlayersYatzy.splice(i,1); render(); } }
-function moveYatzyField(i, dir){
-  const j = i+dir;
-  if(j<0 || j>=setupPlayersYatzy.length) return;
-  [setupPlayersYatzy[i], setupPlayersYatzy[j]] = [setupPlayersYatzy[j], setupPlayersYatzy[i]];
-  render();
-}
+function moveYatzyField(i, dir){ if(swapInPlace(setupPlayersYatzy, i, dir)) render(); }
 
 function startYatzy_pickStarter(){
   const raw = setupPlayersYatzy.map(n=>n.trim()).filter(Boolean);
@@ -2774,11 +2661,8 @@ function startYatzy(){
   render();
 }
 
-function addLogYatzy(html, cls){ if(gameYatzy){ gameYatzy.log = gameYatzy.log || []; gameYatzy.log.unshift({html, cls:cls||''}); if(gameYatzy.log.length>80) gameYatzy.log.pop(); } }
-function logHTMLYatzy(){
-  if(!gameYatzy || !gameYatzy.log || !gameYatzy.log.length) return '';
-  return `<details class="panel gamelog" open><summary>Protokoll</summary><ul class="log-list">${gameYatzy.log.map(l=>`<li class="${l.cls}">${l.html}</li>`).join('')}</ul></details>`;
-}
+function addLogYatzy(html, cls){ addLogTo(gameYatzy, html, cls); }
+function logHTMLYatzy(){ return logPanelHTML(gameYatzy); }
 
 /* ---------- Spielansicht: Score-Sheet ---------- */
 function renderGameYatzy(){
@@ -3005,34 +2889,15 @@ function renderWinnerScreenYatzy(){
     ${historyYatzy.length ? `<div style="height:8px"></div><button class="btn-ghost btn-wide" onclick="undoYatzy()">↩ Letzten Eintrag zurücknehmen</button>` : ''}
   `;
 }
-function reorderPickerHTMLYatzy(){
-  const list = gameYatzy.players.map((name,i)=>`
-    <div class="setup-item">
-      <span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span>
-      <span class="n">${esc(name)}</span>
-      <div class="reorder">
-        <button class="btn-ghost" style="padding:4px 8px" onclick="moveRematchPlayerYatzy(${i},-1)" ${i===0?'disabled':''} aria-label="${esc(name)} nach oben">▲</button>
-        <button class="btn-ghost" style="padding:4px 8px" onclick="moveRematchPlayerYatzy(${i},1)" ${i===gameYatzy.players.length-1?'disabled':''} aria-label="${esc(name)} nach unten">▼</button>
-      </div>
-    </div>`).join('');
-  return `
-    <div class="panel" style="text-align:left">
-      <h2>Reihenfolge für die nächste Runde</h2>
-      ${list}
-    </div>`;
-}
+function reorderPickerHTMLYatzy(){ return rematchOrderHTML(gameYatzy.players, 'moveRematchPlayerYatzy'); }
 function moveRematchPlayerYatzy(i, dir){
-  const j = i+dir;
-  if(j<0 || j>=gameYatzy.players.length) return;
-  [gameYatzy.players[i], gameYatzy.players[j]] = [gameYatzy.players[j], gameYatzy.players[i]];
-  [gameYatzy.scores[i], gameYatzy.scores[j]] = [gameYatzy.scores[j], gameYatzy.scores[i]];
+  if(!swapInPlace(gameYatzy.players, i, dir)) return;
+  swapInPlace(gameYatzy.scores, i, dir);
   render();
 }
 
 /* ---------- Scores ---------- */
 function renderScoresYatzy(){
-  const byWins = Object.entries(STATS_YATZY.players).filter(([,v])=>v.wins>0).sort((a,b)=>b[1].wins-a[1].wins).slice(0,10);
-  const byYatzy = Object.entries(STATS_YATZY.players).filter(([,v])=>v.yatzyCount>0).sort((a,b)=>b[1].yatzyCount-a[1].yatzyCount).slice(0,10);
   const byBest = Object.entries(STATS_YATZY.players).filter(([,v])=>v.bestScore!==null).sort((a,b)=>b[1].bestScore-a[1].bestScore).slice(0,10);
   const empty = t => `<div class="hint">${t}</div>`;
   const avgDur = STATS_YATZY.durations.length ? STATS_YATZY.durations.reduce((a,b)=>a+b,0)/STATS_YATZY.durations.length : null;
@@ -3041,14 +2906,14 @@ function renderScoresYatzy(){
     <div class="sub">Statistiken bleiben lokal auf diesem Gerät gespeichert</div>
     <div class="stat-tabs">
       <button class="stat-tab on">📊 Übersicht</button>
-      <button class="stat-tab" onclick="showH2HYatzy()">⚔️ Kopf-an-Kopf</button>
+      <button class="stat-tab" onclick="setStatsTab('h2h')">⚔️ Kopf-an-Kopf</button>
     </div>
     ${avgDur ? `<div class="panel"><h2>⏱ Spieldauer</h2><div class="hint" style="margin:0">Ø ${fmtDuration(avgDur)} über ${STATS_YATZY.durations.length} beendete${STATS_YATZY.durations.length===1?'s':''} Spiel${STATS_YATZY.durations.length===1?'':'e'}.</div></div>` : ''}
     <div class="panel"><h2>🏆 Hall of Fame</h2>
-      ${byWins.length ? `<ol class="score-list">${byWins.map(([n,v])=>`<li><span class="val">${v.wins}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch keine Siege gespeichert.')}
+      ${scoreListHTML(topPlayersBy(STATS_YATZY.players, 'wins'), 'Noch keine Siege gespeichert.')}
     </div>
     <div class="panel"><h2>🎰 Meiste Yatzys</h2>
-      ${byYatzy.length ? `<ol class="score-list">${byYatzy.map(([n,v])=>`<li><span class="val">${v.yatzyCount}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch kein Yatzy gewürfelt.')}
+      ${scoreListHTML(topPlayersBy(STATS_YATZY.players, 'yatzyCount'), 'Noch kein Yatzy gewürfelt.')}
     </div>
     <div class="panel"><h2>🚀 Höchste Punktzahl</h2>
       ${STATS_YATZY.bestGame ? `<div class="score-list"><div class="standing"><span class="pos">🥇</span><span class="name">${esc(STATS_YATZY.bestGame.name)}</span><span class="pts" style="color:var(--gold)">${STATS_YATZY.bestGame.total}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_YATZY.bestGame.d)}</div>` : empty('Noch keine Partie beendet.')}
@@ -3065,7 +2930,7 @@ function renderScoresYatzy(){
 function showH2HYatzy(){
   const names = Object.keys(STATS_YATZY.players).sort((a,b)=>a.localeCompare(b,'de'));
   renderH2HScreen({
-    title:'Yatzy', backFn:'renderScoresYatzy', names,
+    title:'Yatzy', names,
     compute:(a,b)=>({
       aWins: STATS_YATZY.players[a] ? STATS_YATZY.players[a].wins : 0,
       bWins: STATS_YATZY.players[b] ? STATS_YATZY.players[b].wins : 0,
@@ -3087,18 +2952,22 @@ function resetStatsYatzy(){ showConfirm('Wirklich alle Statistiken löschen?', (
    ERWEITERTE STATISTIK-ANSICHT: Kopf-an-Kopf & Gesamtübersicht
    ============================================================ */
 let h2hState = {a:null, b:null};
+let statsTab = 'overview'; // 'overview' | 'h2h' (innerhalb des Scores-Tabs)
+function setStatsTab(t){ statsTab = t; render(); }
 
 /**
  * Generischer Kopf-an-Kopf-Bildschirm für ein einzelnes Spiel.
- * opts = {title, backFn (Funktionsname als String), names, compute(a,b)=>obj, rows(computed)=>[{label,a,b}]}
+ * opts = {title, names, compute(a,b)=>obj, rows(computed)=>[{label,a,b}]}
+ * Läuft über render() (statsTab==='h2h'), Umschalten per setStatsTab() —
+ * keine Funktionsnamen als Strings mehr nötig.
  */
 function renderH2HScreen(opts){
-  const { title, backFn, names } = opts;
+  const { title, names } = opts;
   if(names.length<2){
     app.innerHTML = `
       ${brandTitle(title)}
       <div class="stat-tabs">
-        <button class="stat-tab" onclick="${backFn}()">📊 Übersicht</button>
+        <button class="stat-tab" onclick="setStatsTab('overview')">📊 Übersicht</button>
         <button class="stat-tab on">⚔️ Kopf-an-Kopf</button>
       </div>
       <div class="panel"><div class="hint" style="margin:0">Mindestens zwei Spieler mit gespeicherten Statistiken nötig, um sie zu vergleichen.</div></div>
@@ -3118,15 +2987,15 @@ function renderH2HScreen(opts){
   app.innerHTML = `
     ${brandTitle(title)}
     <div class="stat-tabs">
-      <button class="stat-tab" onclick="${backFn}()">📊 Übersicht</button>
+      <button class="stat-tab" onclick="setStatsTab('overview')">📊 Übersicht</button>
       <button class="stat-tab on">⚔️ Kopf-an-Kopf</button>
     </div>
     <div class="panel">
       <h2>Spieler wählen</h2>
       <div class="h2h-picker">
-        <select id="h2hSelA" onchange="h2hState.a=this.value; ${backFn.replace('renderScores','showH2H')}()">${optionsA}</select>
+        <select id="h2hSelA" onchange="h2hState.a=this.value; render()">${optionsA}</select>
         <span class="h2h-vs">VS</span>
-        <select id="h2hSelB" onchange="h2hState.b=this.value; ${backFn.replace('renderScores','showH2H')}()">${optionsB}</select>
+        <select id="h2hSelB" onchange="h2hState.b=this.value; render()">${optionsB}</select>
       </div>
       <div class="h2h-card">
         <div class="h2h-names"><span style="color:var(--red)">${esc(h2hState.a)}</span><span style="color:var(--blue)">${esc(h2hState.b)}</span></div>
@@ -3329,8 +3198,23 @@ function renderGameHistory(){
 }
 
 /* ---------- Changelog ---------- */
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const CHANGELOG = [
+  {
+    version:'1.7.0', date:'2026-12-21',
+    title:'Grosse Stabilitäts- & Komfortrunde',
+    items:[
+      'Tutto: Sieg wird nach "Weiterspielen" nicht mehr doppelt gezählt; "Rückgängig" nimmt jetzt einzelne Züge inkl. Statistik zurück',
+      'Yatzy: "Rückgängig" setzt auch die Statistik (z. B. Yatzy-Zähler) zurück; "Oberer Block" steht über Einser–Sechser',
+      '30er: laufende Partie wird gespeichert und übersteht Reload und App-Updates',
+      'Cloud-Sync führt lokale und Cloud-Daten zusammen, statt sie zu überschreiben; beendete Partien kommen nicht mehr zurück',
+      'Gleichstand an der Spitze = geteilter Sieg in allen drei Spielen',
+      'Zurück-Taste (Android/Browser) führt zur Spielauswahl statt die App zu schliessen',
+      'Animationen bei Ausscheiden, Punkteklau, Yatzy und Siegen; besser lesbare Bestwerte',
+      'Barrierefreie Dialoge (Tastatur, Escape, Screenreader), Bildschirm bleibt nur während einer Partie wach',
+      'Import prüft Sicherungsdateien vor dem Überschreiben'
+    ]
+  },
   {
     version:'1.6.0', date:'2026-09-22',
     title:'Tutto: Kleeblatt-Sonderregel',
@@ -3434,13 +3318,45 @@ function exportAllData(){
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
 }
+// Prüft die Struktur jedes Schlüssels, bevor etwas überschrieben wird — ein
+// beschädigtes Backup soll die App nicht beim nächsten Rendern abstürzen lassen.
+const isObj = v => v!==null && typeof v==='object' && !Array.isArray(v);
+const isNameList = a => Array.isArray(a) && a.every(n=>typeof n==='string');
+const validPresetList = a => Array.isArray(a) && a.every(v=>isObj(v) && typeof v.name==='string' && isNameList(v.players));
+const validPlayerStats = v => isObj(v) && isObj(v.players) && Object.values(v.players).every(p=>isObj(p) && Number.isFinite(p.wins??0) && Number.isFinite(p.games??0));
+const IMPORT_VALIDATORS = {
+  [STATS_KEY_30]: validPlayerStats,
+  [PRESET_KEY_30]: validPresetList,
+  [GAME30_KEY]: v => isObj(v) && Array.isArray(v.players) && v.players.every(p=>isObj(p) && typeof p.name==='string') && typeof v.target==='number' && typeof v.phase==='string',
+  [TUTTO_STATS_KEY]: validPlayerStats,
+  [PRESET_KEY_TUTTO]: validPresetList,
+  [TUTTO_KEY]: v => isObj(v) && isNameList(v.players) && Array.isArray(v.rounds) && v.rounds.every(r=>Array.isArray(r) && r.every(Number.isFinite)) && typeof v.target==='number',
+  [YATZY_STATS_KEY]: validPlayerStats,
+  [PRESET_KEY_YATZY]: validPresetList,
+  [YATZY_KEY]: v => isObj(v) && isNameList(v.players) && Array.isArray(v.scores) && v.scores.length===v.players.length && v.scores.every(isObj),
+  [GAMELOG_KEY]: v => Array.isArray(v) && v.every(e=>isObj(e) && typeof e.game==='string' && typeof e.winner==='string' && isNameList(e.players||[]) && Number.isFinite(e.ts))
+};
+function validateImport(values){
+  const bad = [];
+  Object.entries(values).forEach(([k,v])=>{
+    if(!ALL_DATA_KEYS.includes(k)) return; // unbekannte Schlüssel werden ignoriert
+    try{
+      if(typeof v!=='string' || !IMPORT_VALIDATORS[k](JSON.parse(v))) bad.push(k);
+    }catch(e){ bad.push(k); }
+  });
+  return bad;
+}
+function resetImportInput(){ const el = $('#importFile'); if(el) el.value = ''; }
 function importAllData(file){
   if(!file) return;
   const reader = new FileReader();
   reader.onload = ()=>{
     try{
       const data = JSON.parse(reader.result);
-      if(!data || typeof data.values!=='object') throw new Error('invalid');
+      if(!data || !isObj(data.values)) throw new Error('invalid');
+      const bad = validateImport(data.values);
+      if(bad.length){ showAlert(`Import abgebrochen — folgende Daten in der Datei sind beschädigt oder unvollständig: ${bad.join(', ')}. Es wurde nichts geändert.`); resetImportInput(); return; }
+      if(!Object.keys(data.values).some(k=>ALL_DATA_KEYS.includes(k))) throw new Error('empty');
       showConfirm('Import überschreibt alle vorhandenen lokalen Statistiken und Vorlagen. Fortfahren?', ()=>{
         Object.entries(data.values).forEach(([k,v])=>{ if(ALL_DATA_KEYS.includes(k)) safeSetItem(k, v); });
         reloadAllFromStorage();
@@ -3448,7 +3364,7 @@ function importAllData(file){
         showAlert('Import abgeschlossen.');
       });
     }catch(e){ showAlert('Datei konnte nicht gelesen werden — ist es eine gültige Dice-Games-Sicherung?'); }
-    $('#importFile').value = '';
+    resetImportInput();
   };
   reader.readAsText(file);
 }
