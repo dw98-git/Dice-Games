@@ -283,6 +283,7 @@ details.gamelog summary{cursor:pointer;font-weight:800;text-transform:uppercase;
 .log-list li b{color:var(--ivory)}
 .log-list li.round{color:var(--gold);font-weight:800}
 .fx-overlay{position:fixed;inset:0;z-index:99;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:20px}
+.fx-anim{z-index:120}
 .fx-msg{font-family:'Bungee',cursive;font-size:clamp(1.25rem,6vw,2rem);line-height:1.2;text-align:center;color:var(--gold);background:rgba(24,28,38,.92);border:3px solid var(--gold);border-radius:18px;padding:16px 20px;box-shadow:var(--shadow);animation:fxPop .45s cubic-bezier(.2,1.6,.4,1) both}
 .fx-msg.bad{color:#fff;border-color:var(--red);background:rgba(156,46,34,.94)}
 .fx-p{position:absolute;font-size:2rem;animation:fxRain 2.2s ease both}
@@ -304,13 +305,13 @@ details.gamelog summary{cursor:pointer;font-weight:800;text-transform:uppercase;
 .preset-item .pbtns button{padding:8px 10px;font-size:.8rem}
 
 /* ---------- Tutto ---------- */
-.standing{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(0,0,0,.12)}
+.standing{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(248,244,230,.14)}
 .standing:last-child{border-bottom:none}
-.standing .pos{font-family:'Bungee',cursive;width:24px;text-align:center;color:var(--pip);opacity:.55;font-size:.95rem}
-.standing.leader .pos{color:var(--gold);opacity:1}
+.standing .pos{font-family:'Bungee',cursive;width:24px;text-align:center;color:var(--ivory-dim);font-size:.95rem}
+.standing.leader .pos{color:var(--gold)}
 .standing .name{font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .standing .pts{font-weight:800;font-variant-numeric:tabular-nums;font-size:1.05rem}
-.standing .bar{height:6px;border-radius:3px;background:rgba(0,0,0,.1);margin-top:4px;overflow:hidden}
+.standing .bar{height:6px;border-radius:3px;background:rgba(248,244,230,.12);margin-top:4px;overflow:hidden}
 .standing .bar i{display:block;height:100%;background:var(--green);border-radius:3px;transition:width .4s ease}
 .standing.leader .bar i{background:var(--gold)}
 .standing.current{
@@ -434,6 +435,10 @@ function disambiguateNames(names){
   });
 }
 function brandTitle(txt){ return `<h1 class="brand-title"><img class="brand-logo" src="icon-192.png" alt="Logo">${txt}</h1>`; }
+// Platzierung mit Gleichstand ("1, 2, 2, 4") für absteigend bessere Werte.
+function competitionRanks(values, higherIsBetter=true){
+  return values.map(v=>1 + values.filter(o=>higherIsBetter ? o>v : o<v).length);
+}
 function rotateToStart(arr, idx){ const n=arr.length; return Array.from({length:n}, (_,k)=>arr[(idx+k)%n]); }
 
 /* ---------- Gemeinsame "Wer beginnt?"-Auswahl (vor Spielstart/Revanche) ---------- */
@@ -545,13 +550,19 @@ function setAnimEnabled(on){ safeSetItem(ANIM_KEY, on ? 'on' : 'off'); }
 function playFX(kind, text){
   if(!animEnabled()) return;
   if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  document.querySelectorAll('.fx-overlay').forEach(el=>el.remove());
-  const ov=document.createElement('div'); ov.className='fx-overlay';
+  document.querySelectorAll('.fx-anim').forEach(el=>el.remove());
+  const ov=document.createElement('div'); ov.className='fx-overlay fx-anim'; ov.setAttribute('aria-hidden','true');
   const msg=document.createElement('div'); msg.className='fx-msg '+(kind==='bad'?'bad':''); msg.textContent=text; ov.appendChild(msg);
   const emojis = kind==='bad' ? ['💥','⚡','🎲'] : ['🎲','✨','🏆'];
   for(let i=0;i<10;i++){ const p=document.createElement('span'); p.className='fx-p'; p.textContent=emojis[Math.floor(Math.random()*emojis.length)]; p.style.left=(Math.random()*92+2)+'%'; p.style.animationDelay=(Math.random()*.5)+'s'; ov.appendChild(p); }
   document.body.appendChild(ov); setTimeout(()=>ov.remove(),2600);
 }
+
+// Effekte werden während eines Zugs vorgemerkt und nach dem nächsten
+// render() abgespielt, damit sie über dem neuen Bildschirm erscheinen.
+let pendingFX = null;
+function queueFX(kind, text){ if(text) pendingFX = {kind, text}; }
+function flushFX(){ if(pendingFX){ const f = pendingFX; pendingFX = null; playFX(f.kind, f.text); } }
 
 /* ---------- Eigene Dialoge (ersetzen confirm()/alert()) ---------- */
 function closeModal(){ const m=$('#modalOverlay'); if(m) m.remove(); }
@@ -883,6 +894,7 @@ function render(){
     if(currentView==='scores') renderScoresYatzy(); else renderYatzy();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   }
+  flushFX();
 }
 
 /* ============================================================
@@ -1363,11 +1375,13 @@ function submitSum30(sum){
     let q = dmg >= Math.ceil(T/4) ? quip('lowRoll') : (dmg<=2 ? quip('tinyMiss') : null);
     if(!game30.zeroRule){
       cur.lives = Math.max(0, cur.lives);
-      if(cur.lives===0){ cur.alive=false; recordDeath30(cur.name); addLog30(`💀 <b>${esc(cur.name)}</b> ist ausgeschieden.`); m += ' — ausgeschieden! 💀'; q = quip('elimination'); }
+      if(cur.lives===0){ cur.alive=false; recordDeath30(cur.name); addLog30(`💀 <b>${esc(cur.name)}</b> ist ausgeschieden.`); m += ' — ausgeschieden! 💀'; q = quip('elimination'); queueFX('bad', `💀 ${cur.name} ist raus! ${q}`); }
     } else if(cur.lives<0 && !wasUnderZero){
       recordDeath30(cur.name);
       addLog30(`🩸 <b>${esc(cur.name)}</b> fällt unter 0 – kämpft aber weiter (0er-Regel).`);
+      queueFX('bad', `🩸 ${cur.name} fällt unter 0!`);
     }
+    if(!pendingFX && dmg >= Math.ceil(T/4)) queueFX('bad', q);
     game30.msg = {text:m, type:'bad', hitIdx:game30.currentIdx, fx:'hit', quip:q};
     endTurn30();
   } else if(sum===T){
@@ -1380,6 +1394,7 @@ function submitSum30(sum){
     addLog30(`<b>${esc(cur.name)}</b> würfelt ${sum} → <b>+${diff}</b> → Stand <b>${cur.lives}</b>.`);
     if(wasUnderZero){
       let q = cur.lives>=0 ? quip('comeback') : null;
+      queueFX('good', q);
       game30.msg = {text:`${esc(cur.name)}: ${sum} → +${diff} Leben gutgeschrieben (unter 0 gestartet, kein Angriff)`, type:'good', hitIdx:game30.currentIdx, fx:'heal', quip:q};
       endTurn30();
       return;
@@ -1404,6 +1419,7 @@ function submitSum30(sum){
     game30.attackCount = 0;
     game30.phase = 'attack';
     const q = diff >= game30.dice ? quip('highRoll') : null;
+    queueFX('good', q);
     game30.msg = {text:`+${diff} Leben gutgeschrieben für ${esc(cur.name)}!`, type:'good', hitIdx:game30.currentIdx, fx:'heal', quip:q};
     render();
   }
@@ -1457,7 +1473,7 @@ function submitAttack30(){
     }
     if(!game30.zeroRule){
       target.lives = Math.max(0, target.lives);
-      if(target.lives===0){ target.alive=false; recordDeath30(target.name); addLog30(`💀 <b>${esc(target.name)}</b> ist ausgeschieden.`); m += ' — ausgeschieden! 💀'; q = quip('elimination'); }
+      if(target.lives===0){ target.alive=false; recordDeath30(target.name); addLog30(`💀 <b>${esc(target.name)}</b> ist ausgeschieden.`); m += ' — ausgeschieden! 💀'; q = quip('elimination'); queueFX('bad', `💀 ${target.name} ist raus! ${q}`); }
     } else if(target.lives<0){
       // Angriffsziele sind bei der 0er-Regel nie bereits im Minus (siehe
       // attackTargetIdx30), jeder Sturz unter 0 durch einen Angriff ist also
@@ -1465,6 +1481,7 @@ function submitAttack30(){
       recordDeath30(target.name);
       addLog30(`🩸 <b>${esc(target.name)}</b> fällt unter 0 – kämpft aber weiter (0er-Regel).`);
     }
+    if(!pendingFX && q) queueFX('bad', `−${dmg}! ${q}`);
     game30.msg = {text:m, type:'bad', hitIdx:targetIdx, fx:'hit', quip:q};
   } else {
     addLog30(`<b>${esc(cur.name)}</b> trifft keine ${Math.min(game30.attackNum,6)}er – kein Abzug.`);
@@ -1482,6 +1499,7 @@ function recordGameEnd30(){
   if(w){
     recordWin30(w.name);
     addLog30(`🏆 <b>${esc(w.name)}</b> gewinnt.`, 'round');
+    queueFX('good', `🏆 ${w.name} gewinnt!`);
     game30.logEntryId = addGameLogEntry('30er', w.name, game30.players.map(p=>p.name));
   }
   game30.winnerRecorded = true;
@@ -2062,16 +2080,18 @@ function renderGameTutto(){
   const curIdx = gameTutto.currentIdx;
   const curName = gameTutto.players[curIdx];
   const max = Math.max(gameTutto.target, ...liveTotals);
-  let leaderIdx = 0;
-  liveTotals.forEach((t,i)=>{ if(t>liveTotals[leaderIdx]) leaderIdx=i; });
+  // Sitzreihenfolge bleibt fix; die Zahl links ist aber der echte Rang
+  // (Gleichstand = gleicher Rang, z. B. 1, 2, 2, 4).
+  const ranks = competitionRanks(liveTotals);
+  const topScore = Math.max(...liveTotals);
   const standings = gameTutto.players.map((name,i)=>{
     const pts = liveTotals[i];
     const pct = Math.max(0, Math.min(100, (pts/max)*100));
     const isCurrent = i===curIdx;
-    const isLeader = i===leaderIdx && pts>0;
+    const isLeader = pts===topScore && pts>0;
     return `
     <div class="standing ${isLeader?'leader':''} ${isCurrent?'current':''}">
-      <div class="pos">${i+1}</div>
+      <div class="pos" aria-label="Rang ${ranks[i]}">${ranks[i]}</div>
       <div style="flex:1;min-width:0">
         <div class="name">${esc(name)}${gameTutto.turnTaken[i]?' <small style="color:var(--ivory-dim);font-weight:600">✓ dran gewesen</small>':''}</div>
         <div class="bar"><i style="width:${pct}%"></i></div>
@@ -2103,7 +2123,7 @@ function renderGameTutto(){
     <div class="sub">Ziel: ${fmtNum(gameTutto.target)} Punkte</div>
     ${gameTutto.finished ? `<div class="banner good">🏁 Partie beendet${gameTutto.winner?` — <b>${esc(gameTutto.winner.name)}</b> hat gewonnen${gameTutto.winner.kleeblatt?' (🍀 Kleeblatt)':''}`:''}.<span style="display:block;font-size:.8rem;font-weight:600;margin-top:4px">Weitere Züge werden nicht mehr als Sieg gewertet.</span></div>` : ''}
 
-    <div class="panel"><h2>Rangliste</h2>${standings}</div>
+    <div class="panel"><h2>Spielstand</h2>${standings}<div class="hint" style="margin-top:6px">Sitzreihenfolge bleibt fix — die Zahl links zeigt die aktuelle Platzierung.</div></div>
 
     <div class="panel">
       <h2>${dieSVG(Math.min(((rn-1)%6)+1,6),false,'gold')} Runde ${rn} · ${esc(curName)} ist dran</h2>
@@ -2166,6 +2186,7 @@ function quickStealTutto(){
     gameTutto.roundInProgress[bestIdx] -= 1000;
     gameTutto.pendingInput = (gameTutto.pendingInput||0) + 1000;
     addLogTutto(`<b>${esc(curName)}</b> klaut <b>1000</b> Punkte vom Spitzenreiter <b>${esc(leaderName)}</b>.`);
+    queueFX('bad', `💥 −1000 für ${leaderName}!`);
     saveTutto();
     render();
   });
@@ -2195,6 +2216,7 @@ function kleeblattWinTutto(){
     recordWinStreakTutto(winnerName, gameTutto.players);
     saveStatsTutto();
     addLogTutto(`🍀 <b>${esc(winnerName)}</b> würfelt Kleeblatt zweimal — Spiel endet sofort!`, 'round');
+    queueFX('good', `🍀 Kleeblatt! ${winnerName} gewinnt!`);
     gameTutto.winner = {name:winnerName, score:finalTotal, kleeblatt:true};
     gameTutto.logEntryId = addGameLogEntry('tutto', winnerName, gameTutto.players.slice(), {score:finalTotal, kleeblatt:true});
     saveTutto();
@@ -2268,6 +2290,7 @@ function checkWinTutto(){
   recordWinStreakTutto(name, gameTutto.players);
   saveStatsTutto();
   addLogTutto(`🏆 <b>${esc(name)}</b> gewinnt mit ${fmtNum(best)} Punkten.`, 'round');
+  queueFX('good', `🏆 ${name} gewinnt!`);
   gameTutto.winner = {name, score:best};
   gameTutto.logEntryId = addGameLogEntry('tutto', name, gameTutto.players.slice(), {score:best});
   return true;
@@ -2322,7 +2345,7 @@ function renderScoresTutto(){
       ${byAvg.length ? `<ol class="score-list">${byAvg.map(([n,v,avg])=>`<li><span class="val">${Math.round(avg)}</span><span class="who">${esc(n)}</span><span class="meta">${v.totalRounds} Runden</span></li>`).join('')}</ol>` : empty('Noch keine Runden gespielt.')}
     </div>
     <div class="panel"><h2>🚀 Höchste Rundenpunktzahl</h2>
-      ${STATS_TUTTO.bestRound ? `<div class="score-list"><div class="standing"><span class="pos">🥇</span><span class="name">${esc(STATS_TUTTO.bestRound.name)}</span><span class="pts" style="color:var(--pip)">${fmtNum(STATS_TUTTO.bestRound.value)}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_TUTTO.bestRound.d)}</div>` : empty('Noch keine Runde erfasst.')}
+      ${STATS_TUTTO.bestRound ? `<div class="score-list"><div class="standing"><span class="pos">🥇</span><span class="name">${esc(STATS_TUTTO.bestRound.name)}</span><span class="pts" style="color:var(--gold)">${fmtNum(STATS_TUTTO.bestRound.value)}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_TUTTO.bestRound.d)}</div>` : empty('Noch keine Runde erfasst.')}
     </div>
     <div class="panel"><h2>🙈 Niedrigste Rundenpunktzahl</h2>
       ${STATS_TUTTO.worstRound ? `<div class="score-list"><div class="standing"><span class="pos">💩</span><span class="name">${esc(STATS_TUTTO.worstRound.name)}</span><span class="pts" style="color:#e8837a">${fmtNum(STATS_TUTTO.worstRound.value)}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_TUTTO.worstRound.d)}</div>` : empty('Noch keine Runde erfasst.')}
@@ -2680,8 +2703,8 @@ function renderGameYatzy(){
       <div class="hist-scroll"><table class="yatzy-table">
         <thead><tr>${headRow}</tr></thead>
         <tbody>
-          ${upperRows.map(catRow).join('')}
           <tr class="ysection"><td colspan="${gameYatzy.players.length+1}">Oberer Block</td></tr>
+          ${upperRows.map(catRow).join('')}
           <tr><td>Summe oben</td>${upperSumCells}</tr>
           <tr class="ybonus"><td>Bonus (ab ${UPPER_BONUS_THRESHOLD})</td>${bonusCells}</tr>
           <tr class="ysection"><td colspan="${gameYatzy.players.length+1}">Unterer Block</td></tr>
@@ -2730,6 +2753,7 @@ function submitYatzyScore(catId, playerIdx, rawVal){
   const catLabel = YATZY_CATS.find(c=>c.id===catId).label;
   addLogYatzy(`<b>${esc(gameYatzy.players[playerIdx])}</b> trägt bei <b>${catLabel}</b>: <b>${val}</b> ein.`);
   if(catId==='yatzy' && val>0){
+    queueFX('good', `🎰 YATZY für ${gameYatzy.players[playerIdx]}!`);
     statPlayerYatzy(gameYatzy.players[playerIdx]).yatzyCount++;
     saveStatsYatzy();
   }
@@ -2768,6 +2792,7 @@ function finishYatzy(){
     });
     gameYatzy.winnerRecorded = true;
     addLogYatzy(`🏆 <b>${esc(winnerName)}</b> gewinnt mit ${best} Punkten.`, 'round');
+    queueFX('good', `🏆 ${winnerName} gewinnt!`);
     gameYatzy.logEntryId = addGameLogEntry('yatzy', winnerName, gameYatzy.players.slice(), {score:best});
   }
   saveStatsYatzy();
@@ -2877,7 +2902,7 @@ function renderScoresYatzy(){
       ${byYatzy.length ? `<ol class="score-list">${byYatzy.map(([n,v])=>`<li><span class="val">${v.yatzyCount}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch kein Yatzy gewürfelt.')}
     </div>
     <div class="panel"><h2>🚀 Höchste Punktzahl</h2>
-      ${STATS_YATZY.bestGame ? `<div class="score-list"><div class="standing"><span class="pos">🥇</span><span class="name">${esc(STATS_YATZY.bestGame.name)}</span><span class="pts" style="color:var(--pip)">${STATS_YATZY.bestGame.total}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_YATZY.bestGame.d)}</div>` : empty('Noch keine Partie beendet.')}
+      ${STATS_YATZY.bestGame ? `<div class="score-list"><div class="standing"><span class="pos">🥇</span><span class="name">${esc(STATS_YATZY.bestGame.name)}</span><span class="pts" style="color:var(--gold)">${STATS_YATZY.bestGame.total}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_YATZY.bestGame.d)}</div>` : empty('Noch keine Partie beendet.')}
     </div>
     <div class="panel"><h2>🎯 Persönliche Bestleistung</h2>
       <div class="hint" style="margin:-4px 0 8px">Höchste je erreichte Punktzahl pro Spieler:in, unabhängig davon, ob die Partie gewonnen wurde.</div>
@@ -3041,8 +3066,8 @@ function renderOverallStats(){
       <h2>✨ Animationen</h2>
       <div class="opt">
         <input type="checkbox" id="animToggle" ${animEnabled()?'checked':''} onchange="setAnimEnabled(this.checked)">
-        <div class="txt">Freche Einblendungen bei Treffern & Fehlwürfen
-          <small>Betrifft alle drei Spiele. Wird zusätzlich automatisch deaktiviert, wenn das Betriebssystem "Bewegung reduzieren" eingestellt hat.</small>
+        <div class="txt">Freche Einblendungen bei Treffern, Fehlwürfen & Siegen
+          <small>Betrifft alle drei Spiele (z.&nbsp;B. Ausscheiden und grosse Abzüge im 30er, Punkteklau bei Tutto, Yatzy gewürfelt). Wird zusätzlich automatisch deaktiviert, wenn das Betriebssystem "Bewegung reduzieren" eingestellt hat.</small>
         </div>
       </div>
     </div>
