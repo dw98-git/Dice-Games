@@ -489,9 +489,11 @@ function loadGameLog(){
 }
 let GAME_LOG = loadGameLog();
 function saveGameLog(){ safeSetItem(GAMELOG_KEY, JSON.stringify(GAME_LOG)); }
+// winner: ein Name oder (bei Gleichstand) ein Array mehrerer Namen.
 function addGameLogEntry(game, winner, players, extra){
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
-  GAME_LOG.unshift({id, game, winner, players, ts:Date.now(), ...(extra||{})});
+  const winners = Array.isArray(winner) ? winner : [winner];
+  GAME_LOG.unshift({id, game, winner:joinNames(winners), winners, players, ts:Date.now(), ...(extra||{})});
   GAME_LOG = GAME_LOG.slice(0,500);
   saveGameLog();
   return id;
@@ -517,6 +519,13 @@ function restoreSnapshot(json, currentGameObj){
   if(curId && (!snap.game || snap.game.logEntryId!==curId)) removeGameLogEntryById(curId);
   return snap;
 }
+function entryWinners(e){ return Array.isArray(e.winners) && e.winners.length ? e.winners : [e.winner]; }
+function joinNames(names){ return names.length<=1 ? (names[0]||'') : names.slice(0,-1).join(', ')+' & '+names[names.length-1]; }
+// Alle Indizes mit dem Bestwert (Gleichstand = geteilter Sieg).
+function topIndices(values){
+  const best = Math.max(...values);
+  return values.map((v,i)=>v===best?i:-1).filter(i=>i>=0);
+}
 function dayKey(ts){ const d=new Date(ts); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function fmtDayLabel(key){
   const [y,m,d] = key.split('-').map(Number);
@@ -524,6 +533,14 @@ function fmtDayLabel(key){
 }
 
 /* ---------- Namens-Autovervollständigung ---------- */
+// Übernimmt die Schreibweise eines bereits bekannten Namens ("anna" → "Anna"),
+// damit Statistiken nicht nach Gross-/Kleinschreibung getrennt werden.
+function canonicalName(name){
+  const n = name.trim();
+  const hit = knownPlayerNames().find(k=>k.toLowerCase()===n.toLowerCase());
+  return hit || n;
+}
+function prepareNames(raw){ return disambiguateNames(raw.map(canonicalName)); }
 function knownPlayerNames(){
   const names = new Set();
   try{ Object.keys((STATS30&&STATS30.players)||{}).forEach(n=>names.add(n)); }catch(e){}
@@ -911,6 +928,7 @@ const VARIANTS30 = [10,15,20,25,30,35,40]; // Zielwert; Würfelanzahl = Ziel/5
 function diceFor(t){ return t/5; }
 
 /* ---------- Presets (Vorlagen) ---------- */
+const MAX_PRESETS = 12;
 const PRESET_KEY_30 = 'dreissiger-presets-v1';
 function loadPresets30(){
   try{
@@ -933,8 +951,8 @@ function saveCurrentPreset30(){
     d: Date.now()
   };
   const idx = PRESETS30.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
+  if(idx<0 && PRESETS30.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return; }
   if(idx>=0) PRESETS30[idx]=preset; else PRESETS30.push(preset);
-  PRESETS30 = PRESETS30.slice(0,12);
   savePresets30();
   renderSetup30();
 }
@@ -1290,13 +1308,13 @@ function movePlayer30(i, dir){
 
 function startGame30_pickStarter(){
   if(setupPlayers30.length<2) return;
-  showStarterPick(setupPlayers30.map(p=>p.name), `${setupOpts30.target}er&#8209;Spiel`, (order)=>{
+  showStarterPick(prepareNames(setupPlayers30.map(p=>p.name)), `${setupOpts30.target}er&#8209;Spiel`, (order)=>{
     setupPlayers30 = order.map(i=>setupPlayers30[i]);
     startGame30();
   }, ()=>renderSetup30());
 }
 function startGame30(){
-  const dedupedNames = disambiguateNames(setupPlayers30.map(p=>p.name));
+  const dedupedNames = prepareNames(setupPlayers30.map(p=>p.name));
   const players = dedupedNames.map(name=>({name, lives:null, alive:true, minLives:null}));
   const zeroLimit = Math.max(1, Math.min(setupOpts30.zeroLimit, players.length-1));
   game30 = {
@@ -1491,16 +1509,20 @@ function submitAttack30(){
   endTurn30();
 }
 
+function winners30(){
+  if(game30.phase==='winner'){ const w = game30.players.find(p=>p.alive); return w ? [w.name] : []; }
+  // Rangliste (0er-Regel): bei Gleichstand teilen sich alle Bestplatzierten den Sieg.
+  return topIndices(game30.players.map(p=>p.lives ?? -Infinity)).map(i=>game30.players[i].name);
+}
 function recordGameEnd30(){
   if(game30.winnerRecorded) return;
-  const w = game30.phase==='winner'
-    ? game30.players.find(p=>p.alive)
-    : [...game30.players].sort((a,b)=>(b.lives??-Infinity)-(a.lives??-Infinity))[0];
-  if(w){
-    recordWin30(w.name);
-    addLog30(`🏆 <b>${esc(w.name)}</b> gewinnt.`, 'round');
-    queueFX('good', `🏆 ${w.name} gewinnt!`);
-    game30.logEntryId = addGameLogEntry('30er', w.name, game30.players.map(p=>p.name));
+  const ws = winners30();
+  if(ws.length){
+    ws.forEach(recordWin30);
+    const label = joinNames(ws);
+    addLog30(`🏆 <b>${esc(label)}</b> ${ws.length>1?'teilen sich den Sieg':'gewinnt'}.`, 'round');
+    queueFX('good', `🏆 ${label} ${ws.length>1?'teilen sich den Sieg':'gewinnt'}!`);
+    game30.logEntryId = addGameLogEntry('30er', ws, game30.players.map(p=>p.name));
   }
   game30.winnerRecorded = true;
   finishGame30Duration();
@@ -1653,13 +1675,15 @@ function render30(){
     ${logHTML30()}
     <div class="toolbar">
       <button class="btn-ghost" onclick="undo30()" ${history30.length?'':'disabled'}>↩ Rückgängig</button>
-      ${game30.zeroRule?'<button class="btn-ghost" onclick="endZeroGame30()">🏁 Beenden</button>':''}
+      ${game30.zeroRule && !isInit ?'<button class="btn-ghost" onclick="endZeroGame30()">🏁 Beenden</button>':''}
       <button class="btn-ghost" onclick="confirmReset30()">Neues Spiel</button>
     </div>
   `;
 }
 
 function endZeroGame30(){
+  // Während der Startleben-Phase gibt es noch keine sinnvolle Rangliste.
+  if(!game30 || game30.phase==='init') return;
   showConfirm('Spiel beenden und Rangliste anzeigen?', ()=>{
     snapshot30();
     game30.phase='ranking';
@@ -1713,19 +1737,21 @@ function moveRematchPlayer30(i, dir){
 }
 
 function renderRanking30(){
-  const sorted = [...game30.players].sort((a,b)=>b.lives-a.lives);
+  const sorted = [...game30.players].sort((a,b)=>(b.lives??-Infinity)-(a.lives??-Infinity));
+  const ranks = competitionRanks(sorted.map(p=>p.lives ?? -Infinity));
+  const ws = winners30();
   const rows = sorted.map((p,i)=>`
     <div class="rank-item">
-      <span class="pos">${i+1}.</span>
-      <span class="n">${i===0?'👑 ':''}${esc(p.name)}</span>
-      <span class="l ${p.lives<0?'neg':''}">${p.lives}</span>
+      <span class="pos">${ranks[i]}.</span>
+      <span class="n">${ranks[i]===1?'👑 ':''}${esc(p.name)}</span>
+      <span class="l ${p.lives<0?'neg':''}">${p.lives ?? '–'}</span>
     </div>`).join('');
   app.innerHTML = `
     ${brandTitle(`${game30.target}er&#8209;Spiel`)}
     <div class="panel winner">
       <div class="crown">👑</div>
-      <div class="wname">${esc(sorted[0].name)}</div>
-      <p>gewinnt nach ${game30.turn} Zügen!</p>
+      <div class="wname">${esc(joinNames(ws))}</div>
+      <p>${ws.length>1?'teilen sich den Sieg':'gewinnt'} nach ${game30.turn} Zügen!</p>
       ${bigHitLine30()}
       ${durationLine30()}
       ${rows}
@@ -1852,8 +1878,11 @@ function statPlayerTutto(name){
   if(p.kleeblattWins===undefined) p.kleeblattWins=0;
   return p;
 }
-function recordRoundTutto(round, playerNames){
+// played[i] === false: Spieler:in war in dieser (vorzeitig beendeten) Runde
+// gar nicht mehr dran — dann zählt der 0-Platzhalter nicht in die Statistik.
+function recordRoundTutto(round, playerNames, played){
   round.forEach((v,i)=>{
+    if(played && !played[i]) return;
     const name = playerNames[i];
     const sp = statPlayerTutto(name);
     sp.totalPoints += v;
@@ -1867,10 +1896,11 @@ function recordRoundTutto(round, playerNames){
   });
   saveStatsTutto();
 }
-function recordWinStreakTutto(winnerName, allNames){
+function recordWinStreakTutto(winnerNames, allNames){
+  const ws = Array.isArray(winnerNames) ? winnerNames : [winnerNames];
   allNames.forEach(name=>{
     const sp = statPlayerTutto(name);
-    if(name===winnerName){
+    if(ws.includes(name)){
       sp.streak += 1;
       if(sp.streak > sp.maxStreak) sp.maxStreak = sp.streak;
     } else {
@@ -1906,12 +1936,12 @@ function saveCurrentPresetTutto(){
   const preset = {
     name,
     players: setupPlayersTutto.filter(n=>n.trim()),
-    target: window._tuttoTarget || 6000,
+    target: validTargetTutto(setupTargetTutto) ? setupTargetTutto : 6000,
     d: Date.now()
   };
   const idx = PRESETS_TUTTO.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
+  if(idx<0 && PRESETS_TUTTO.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return; }
   if(idx>=0) PRESETS_TUTTO[idx]=preset; else PRESETS_TUTTO.push(preset);
-  PRESETS_TUTTO = PRESETS_TUTTO.slice(0,12);
   savePresetsTutto();
   renderSetupTutto();
 }
@@ -1920,7 +1950,7 @@ function loadPresetTutto(i){
   if(!v) return;
   setupPlayersTutto = v.players.slice();
   while(setupPlayersTutto.length<2) setupPlayersTutto.push('');
-  window._tuttoTarget = v.target;
+  setupTargetTutto = validTargetTutto(v.target) ? v.target : 6000;
   setupStepTutto = 1; // Schritt 1, damit die Reihenfolge per ▲▼ direkt anpassbar ist
   renderSetupTutto();
 }
@@ -1936,6 +1966,9 @@ function deletePresetTutto(i){
 /* ---------- Setup-Wizard (2 Schritte) ---------- */
 let setupPlayersTutto = ['',''];
 let setupStepTutto = 1;
+let setupTargetTutto = 6000;
+const TUTTO_MIN_TARGET = 500;
+function validTargetTutto(t){ return Number.isInteger(t) && t>=TUTTO_MIN_TARGET; }
 function renderTutto(){
   if(!gameTutto){ renderSetupTutto(); return; }
   renderGameTutto();
@@ -1977,8 +2010,8 @@ function renderSetupTutto(){
         ${rows}
         <button class="btn-ghost btn-wide" onclick="addTuttoField()" ${setupPlayersTutto.length>=10?'disabled':''}>+ Spieler</button>
         <label style="margin-top:14px">Zielpunktzahl</label>
-        <input type="number" id="tuttoTarget" value="${window._tuttoTarget||6000}" step="500" min="500" inputmode="numeric">
-        <div class="hint">Wer nach einer abgeschlossenen Runde die Zielpunktzahl erreicht hat, gewinnt. Mit ▲▼ lässt sich die Reihenfolge nachträglich anpassen.</div>
+        <input type="number" id="tuttoTarget" value="${Number.isFinite(setupTargetTutto)?setupTargetTutto:''}" step="500" min="${TUTTO_MIN_TARGET}" inputmode="numeric" aria-describedby="tuttoTargetHint">
+        <div class="hint" id="tuttoTargetHint">Mindestens ${fmtNum(TUTTO_MIN_TARGET)} Punkte. Wer die Zielpunktzahl erreicht, gewinnt sofort. Mit ▲▼ lässt sich die Reihenfolge nachträglich anpassen.</div>
       </div>
       ${nameDatalistHTML('playerNamesListTutto')}
     `;
@@ -1987,7 +2020,7 @@ function renderSetupTutto(){
     body = `
       <div class="panel">
         <h2>Übersicht</h2>
-        <div class="hint" style="margin:0 0 10px">Ziel: ${fmtNum(window._tuttoTarget||6000)} Punkte</div>
+        <div class="hint" style="margin:0 0 10px">Ziel: ${fmtNum(setupTargetTutto)} Punkte</div>
         ${names.map((n,i)=>`<div class="setup-item"><span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span><span class="n">${esc(n)}</span></div>`).join('')}
       </div>
       <div class="panel">
@@ -2017,12 +2050,15 @@ function renderSetupTutto(){
     app.querySelectorAll('[data-tp]').forEach(inp=>{
       inp.addEventListener('input', e=>{ setupPlayersTutto[+e.target.dataset.tp] = e.target.value; });
     });
-    $('#tuttoTarget').addEventListener('input', e=>{ window._tuttoTarget = parseInt(e.target.value,10)||6000; });
+    // Beim Tippen nichts automatisch ersetzen (ein leeres Feld bleibt leer);
+    // geprüft wird erst beim "Weiter".
+    $('#tuttoTarget').addEventListener('input', e=>{ setupTargetTutto = parseInt(e.target.value,10); });
   }
 }
 function setupNextTutto(){
   const names = setupPlayersTutto.map(n=>n.trim()).filter(Boolean);
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
+  if(!validTargetTutto(setupTargetTutto)){ showAlert(`Die Zielpunktzahl muss mindestens ${fmtNum(TUTTO_MIN_TARGET)} sein.`); return; }
   setupStepTutto++;
   renderSetupTutto();
 }
@@ -2036,24 +2072,21 @@ function moveTuttoField(i, dir){
 }
 
 function startTutto_pickStarter(){
-  const names = disambiguateNames(setupPlayersTutto.map(n=>n.trim()).filter(Boolean));
+  // Die Eingaben im Setup bleiben unverändert (kein "Max (2)" nach "Zurück");
+  // nur die Anzeige und der Spielstart verwenden die bereinigten Namen.
+  const raw = setupPlayersTutto.map(n=>n.trim()).filter(Boolean);
+  const names = prepareNames(raw);
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
-  // Zielpunktzahl vor dem Wechsel zur Starterauswahl sichern, solange das
-  // Eingabefeld noch im DOM existiert.
-  let target = window._tuttoTarget || parseInt((($('#tuttoTarget')||{}).value), 10);
-  if(!target || target<500) target = 6000;
-  window._tuttoTarget = target;
-  setupPlayersTutto = names;
+  if(!validTargetTutto(setupTargetTutto)){ showAlert(`Die Zielpunktzahl muss mindestens ${TUTTO_MIN_TARGET} sein.`); return; }
   showStarterPick(names, 'Tutto!', (order)=>{
-    setupPlayersTutto = order.map(i=>names[i]);
+    setupPlayersTutto = order.map(i=>raw[i]);
     startTutto();
   }, ()=>renderSetupTutto());
 }
 function startTutto(){
-  const names = disambiguateNames(setupPlayersTutto.map(n=>n.trim()).filter(Boolean));
+  const names = prepareNames(setupPlayersTutto.map(n=>n.trim()).filter(Boolean));
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
-  let target = window._tuttoTarget || parseInt((($('#tuttoTarget')||{}).value), 10);
-  if(!target || target<500) target = 6000;
+  const target = validTargetTutto(setupTargetTutto) ? setupTargetTutto : 6000;
   gameTutto = {players:names, target, rounds:[], finished:false, currentIdx:0, roundInProgress:names.map(()=>0), turnTaken:names.map(()=>false), pendingInput:0, log:[]};
   historyTutto = [];
   names.forEach(n=>statPlayerTutto(n).games++);
@@ -2195,7 +2228,7 @@ function quickStealTutto(){
 function finalizeTuttoRound(){
   const round = gameTutto.roundInProgress.slice();
   gameTutto.rounds.push(round);
-  recordRoundTutto(round, gameTutto.players);
+  recordRoundTutto(round, gameTutto.players, gameTutto.turnTaken);
   addLogTutto(`Runde ${gameTutto.rounds.length} abgeschlossen.`, 'round');
   gameTutto.roundInProgress = gameTutto.players.map(()=>0);
   gameTutto.turnTaken = gameTutto.players.map(()=>false);
@@ -2248,7 +2281,7 @@ function confirmTuttoTurn(){
     const won = checkWinTutto();
     saveTutto();
     render();
-    if(won) renderWinnerTutto(gameTutto.winner.name, gameTutto.winner.score);
+    if(won) renderWinnerTutto(gameTutto.winner.name, gameTutto.winner.score, false, gameTutto.winner.shared);
     return;
   }
 
@@ -2272,7 +2305,7 @@ function resetTutto(){
   historyTutto = [];
   safeRemoveItem(TUTTO_KEY);
   setupPlayersTutto = old ? old.players.slice() : ['',''];
-  window._tuttoTarget = old ? old.target : 6000;
+  setupTargetTutto = old ? old.target : 6000;
   setupStepTutto = 1;
   render();
 }
@@ -2281,21 +2314,22 @@ function resetTutto(){
 function checkWinTutto(){
   if(gameTutto.finished) return false;
   const t = totalsTutto();
-  let best=-1, bi=-1;
-  t.forEach((v,i)=>{ if(v>=gameTutto.target && v>best){ best=v; bi=i; } });
-  if(bi===-1) return false;
-  const name = gameTutto.players[bi];
+  const best = Math.max(...t);
+  if(best < gameTutto.target) return false;
+  // Gleichstand an der Spitze = geteilter Sieg (nicht mehr still per Sitzreihenfolge).
+  const ws = topIndices(t).map(i=>gameTutto.players[i]);
+  const name = joinNames(ws);
   gameTutto.finished = true;
-  statPlayerTutto(name).wins++;
-  recordWinStreakTutto(name, gameTutto.players);
+  ws.forEach(n=>statPlayerTutto(n).wins++);
+  recordWinStreakTutto(ws, gameTutto.players);
   saveStatsTutto();
-  addLogTutto(`🏆 <b>${esc(name)}</b> gewinnt mit ${fmtNum(best)} Punkten.`, 'round');
-  queueFX('good', `🏆 ${name} gewinnt!`);
-  gameTutto.winner = {name, score:best};
-  gameTutto.logEntryId = addGameLogEntry('tutto', name, gameTutto.players.slice(), {score:best});
+  addLogTutto(`🏆 <b>${esc(name)}</b> ${ws.length>1?'teilen sich den Sieg':'gewinnt'} mit ${fmtNum(best)} Punkten.`, 'round');
+  queueFX('good', `🏆 ${name} ${ws.length>1?'teilen sich den Sieg':'gewinnt'}!`);
+  gameTutto.winner = {name, score:best, shared:ws.length>1};
+  gameTutto.logEntryId = addGameLogEntry('tutto', ws, gameTutto.players.slice(), {score:best});
   return true;
 }
-function renderWinnerTutto(name, score, viaKleeblatt){
+function renderWinnerTutto(name, score, viaKleeblatt, shared){
   const overlay = document.createElement('div');
   overlay.className = 'fx-overlay';
   overlay.style.pointerEvents = 'auto';
@@ -2304,7 +2338,7 @@ function renderWinnerTutto(name, score, viaKleeblatt){
     <div class="panel winner" style="max-width:340px;background:var(--ivory);color:var(--pip);pointer-events:auto">
       <div class="crown">${viaKleeblatt?'🍀':'🎉'}</div>
       <div class="wname" style="color:var(--red)">${esc(name)}</div>
-      <p style="color:var(--pip)">${viaKleeblatt?`gewinnt sofort durch <b>Kleeblatt</b> (2×) — Stand <b>${fmtNum(score)}</b> Punkte`:`hat gewonnen mit <b>${fmtNum(score)}</b> Punkten`}</p>
+      <p style="color:var(--pip)">${viaKleeblatt?`gewinnt sofort durch <b>Kleeblatt</b> (2×) — Stand <b>${fmtNum(score)}</b> Punkte`:`${shared?'teilen sich den Sieg':'hat gewonnen'} mit <b>${fmtNum(score)}</b> Punkten`}</p>
       <button class="btn-primary btn-wide" onclick="this.closest('.fx-overlay').remove();resetTutto()">Neues Spiel</button>
       <div style="height:8px"></div>
       <button class="btn-ghost btn-wide" onclick="this.closest('.fx-overlay').remove()">Weiterspielen</button>
@@ -2459,8 +2493,8 @@ function saveCurrentPresetYatzy(){
     d: Date.now()
   };
   const idx = PRESETS_YATZY.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
+  if(idx<0 && PRESETS_YATZY.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return; }
   if(idx>=0) PRESETS_YATZY[idx]=preset; else PRESETS_YATZY.push(preset);
-  PRESETS_YATZY = PRESETS_YATZY.slice(0,12);
   savePresetsYatzy();
   renderSetupYatzy();
 }
@@ -2601,16 +2635,16 @@ function moveYatzyField(i, dir){
 }
 
 function startYatzy_pickStarter(){
-  const names = disambiguateNames(setupPlayersYatzy.map(n=>n.trim()).filter(Boolean));
+  const raw = setupPlayersYatzy.map(n=>n.trim()).filter(Boolean);
+  const names = prepareNames(raw);
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
-  setupPlayersYatzy = names;
   showStarterPick(names, 'Yatzy', (order)=>{
-    setupPlayersYatzy = order.map(i=>names[i]);
+    setupPlayersYatzy = order.map(i=>raw[i]);
     startYatzy();
   }, ()=>renderSetupYatzy());
 }
 function startYatzy(){
-  const names = disambiguateNames(setupPlayersYatzy.map(n=>n.trim()).filter(Boolean));
+  const names = prepareNames(setupPlayersYatzy.map(n=>n.trim()).filter(Boolean));
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
   const scores = names.map(()=>{
     const s = {}; YATZY_CATS.forEach(c=>s[c.id]=null); return s;
@@ -2777,10 +2811,11 @@ function finishYatzy(){
   }
   if(!gameYatzy.winnerRecorded){
     const totals = gameYatzy.players.map((p,pi)=>totalYatzy(gameYatzy.scores[pi]));
-    let best=-1, bi=-1;
-    totals.forEach((t,i)=>{ if(t>best){ best=t; bi=i; } });
-    const winnerName = gameYatzy.players[bi];
-    statPlayerYatzy(winnerName).wins++;
+    const best = Math.max(...totals);
+    // Gleichstand an der Spitze = geteilter Sieg.
+    const ws = topIndices(totals).map(i=>gameYatzy.players[i]);
+    const winnerName = joinNames(ws);
+    ws.forEach(n=>statPlayerYatzy(n).wins++);
     if(!STATS_YATZY.bestGame || best > STATS_YATZY.bestGame.total){
       STATS_YATZY.bestGame = {name:winnerName, total:best, d:Date.now()};
     }
@@ -2791,9 +2826,9 @@ function finishYatzy(){
       if(sp.bestScore===null || totals[pi]>sp.bestScore) sp.bestScore = totals[pi];
     });
     gameYatzy.winnerRecorded = true;
-    addLogYatzy(`🏆 <b>${esc(winnerName)}</b> gewinnt mit ${best} Punkten.`, 'round');
-    queueFX('good', `🏆 ${winnerName} gewinnt!`);
-    gameYatzy.logEntryId = addGameLogEntry('yatzy', winnerName, gameYatzy.players.slice(), {score:best});
+    addLogYatzy(`🏆 <b>${esc(winnerName)}</b> ${ws.length>1?'teilen sich den Sieg':'gewinnt'} mit ${best} Punkten.`, 'round');
+    queueFX('good', `🏆 ${winnerName} ${ws.length>1?'teilen sich den Sieg':'gewinnt'}!`);
+    gameYatzy.logEntryId = addGameLogEntry('yatzy', ws, gameYatzy.players.slice(), {score:best});
   }
   saveStatsYatzy();
 }
@@ -2834,18 +2869,20 @@ function rematchYatzy(){
 function renderWinnerScreenYatzy(){
   const totals = gameYatzy.players.map((p,pi)=>({name:p, total:totalYatzy(gameYatzy.scores[pi])}));
   const sorted = [...totals].sort((a,b)=>b.total-a.total);
+  const ranks = competitionRanks(sorted.map(o=>o.total));
+  const ws = sorted.filter((o,i)=>ranks[i]===1).map(o=>o.name);
   const rows = sorted.map((o,i)=>`
     <div class="rank-item">
-      <span class="pos">${i+1}.</span>
-      <span class="n">${i===0?'👑 ':''}${esc(o.name)}</span>
+      <span class="pos">${ranks[i]}.</span>
+      <span class="n">${ranks[i]===1?'👑 ':''}${esc(o.name)}</span>
       <span class="l">${o.total}</span>
     </div>`).join('');
   app.innerHTML = `
     ${brandTitle('Yatzy')}
     <div class="panel winner">
       <div class="crown">👑</div>
-      <div class="wname">${esc(sorted[0].name)}</div>
-      <p>gewinnt mit ${sorted[0].total} Punkten!</p>
+      <div class="wname">${esc(joinNames(ws))}</div>
+      <p>${ws.length>1?'teilen sich den Sieg':'gewinnt'} mit ${sorted[0].total} Punkten!</p>
       ${gameYatzy.durationSec ? `<div class="stat">⏱ Spieldauer: ${fmtDuration(gameYatzy.durationSec)}</div>` : ''}
       ${rows}
     </div>
@@ -3093,7 +3130,7 @@ function renderDailyStats(){
   const selKey = dailyStatsDate || todayKey;
   const entries = GAME_LOG.filter(e=>dayKey(e.ts)===selKey).sort((a,b)=>a.ts-b.ts);
   const winCounts = {};
-  entries.forEach(e=>{ winCounts[e.winner] = (winCounts[e.winner]||0)+1; });
+  entries.forEach(e=>{ entryWinners(e).forEach(w=>{ winCounts[w] = (winCounts[w]||0)+1; }); });
   const winnersSorted = Object.entries(winCounts).sort((a,b)=>b[1]-a[1]);
   const empty = t => `<div class="hint">${t}</div>`;
 
@@ -3102,7 +3139,7 @@ function renderDailyStats(){
     return `
     <div class="rank-item">
       <span class="pos" style="width:56px;font-family:'Nunito',sans-serif;font-size:.78rem;font-weight:700;color:var(--ivory-dim)">${new Date(e.ts).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})}</span>
-      <span class="n">${esc(GAME_LABELS[e.game]||e.game)}${e.score!==undefined?` · ${e.score} Pkt.`:''}<br><span style="font-size:.72rem;color:var(--ivory-dim);font-weight:600">${e.players.map(esc).join(', ')}</span></span>
+      <span class="n">${esc(GAME_LABELS[e.game]||e.game)}${e.score!==undefined?` · ${fmtNum(e.score)} Pkt.`:''}${e.kleeblatt?' · 🍀 Kleeblatt':''}<br><span style="font-size:.72rem;color:var(--ivory-dim);font-weight:600">${e.players.map(esc).join(', ')}</span></span>
       <span class="l">🏆 ${esc(e.winner)}</span>
       <button class="btn-ghost" style="flex:none;padding:6px 10px" onclick="deleteGameLogEntry(${i})" aria-label="Eintrag löschen">✕</button>
     </div>`;
@@ -3139,8 +3176,11 @@ function deleteGameLogEntry(idx){
   if(!entry) return;
   showConfirm(`Partie "${GAME_LABELS[entry.game]||entry.game}" (Sieger: ${entry.winner}) wirklich löschen? Sieg/Teilnahme werden auch aus der Spielstatistik entfernt.`, ()=>{
     const statObj = entry.game==='30er' ? STATS30 : entry.game==='tutto' ? STATS_TUTTO : STATS_YATZY;
-    const winnerStat = statObj.players[entry.winner];
-    if(winnerStat && winnerStat.wins>0) winnerStat.wins--;
+    entryWinners(entry).forEach(w=>{
+      const winnerStat = statObj.players[w];
+      if(winnerStat && winnerStat.wins>0) winnerStat.wins--;
+      if(entry.kleeblatt && winnerStat && winnerStat.kleeblattWins>0) winnerStat.kleeblattWins--;
+    });
     (entry.players||[]).forEach(name=>{
       const p = statObj.players[name];
       if(p && p.games>0) p.games--;
@@ -3158,7 +3198,7 @@ function renderGameHistory(){
   const rows = GAME_LOG.map((e,i)=>`
     <div class="rank-item">
       <span class="pos" style="width:auto;font-size:.72rem;font-weight:700;color:var(--ivory-dim)">${fmtDate(e.ts)}</span>
-      <span class="n">${esc(GAME_LABELS[e.game]||e.game)}${e.score!==undefined?` · ${e.score} Pkt.`:''}<br><span style="font-size:.72rem;color:var(--ivory-dim);font-weight:600">${(e.players||[]).map(esc).join(', ')}</span></span>
+      <span class="n">${esc(GAME_LABELS[e.game]||e.game)}${e.score!==undefined?` · ${fmtNum(e.score)} Pkt.`:''}${e.kleeblatt?' · 🍀 Kleeblatt':''}<br><span style="font-size:.72rem;color:var(--ivory-dim);font-weight:600">${(e.players||[]).map(esc).join(', ')}</span></span>
       <span class="l" style="font-size:.85rem">🏆 ${esc(e.winner)}</span>
       <button class="btn-ghost" style="flex:none;padding:6px 10px" onclick="deleteGameLogEntry(${i})" aria-label="Eintrag löschen">✕</button>
     </div>`).join('');
