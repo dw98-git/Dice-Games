@@ -10,13 +10,14 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Dice-Games">
 <meta property="og:description" content="Punkte- und Lebenspunkte-Tracker für 30er-Spiel, Tutto und Yatzy.">
-<meta property="og:image" content="og-image.png">
+<meta property="og:url" content="https://dw98-git.github.io/Dice-Games/">
+<meta property="og:image" content="https://dw98-git.github.io/Dice-Games/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Dice-Games">
 <meta name="twitter:description" content="Punkte- und Lebenspunkte-Tracker für 30er-Spiel, Tutto und Yatzy.">
-<meta name="twitter:image" content="og-image.png">
+<meta name="twitter:image" content="https://dw98-git.github.io/Dice-Games/og-image.png">
 
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -109,7 +110,7 @@ h1{
 .panel h2{font-size:1rem;font-weight:800;margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em}
 
 label{display:block;font-size:.8rem;font-weight:700;color:var(--ivory-dim);margin-bottom:4px}
-input[type=text],input[type=number]{
+input[type=text],input[type=number],input[type=date]{
   width:100%;padding:12px;border-radius:10px;border:none;
   font-family:inherit;font-size:1.05rem;font-weight:700;
   background:var(--ivory);color:var(--pip);
@@ -169,41 +170,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 }
 .variant-grid button.on{background:var(--gold);color:var(--pip);border-color:var(--gold)}
 .variant-grid button small{display:block;font-size:.6rem;font-weight:700;opacity:.8}
-
-/* ---------- player list ---------- */
-.player-card{
-  display:flex;align-items:center;gap:12px;
-  background:var(--ivory);color:var(--pip);
-  border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;
-  box-shadow:var(--shadow);
-  transition:opacity .3s, transform .2s;
-  position:relative;overflow:hidden;
-}
-.player-card.current{
-  outline:3px solid var(--gold);
-  transform:scale(1.02);
-}
-.player-card.current::before{
-  content:'AM ZUG';position:absolute;top:0;left:50%;transform:translateX(-50%);
-  background:var(--gold);color:var(--pip);
-  font-size:.6rem;font-weight:800;letter-spacing:.08em;
-  padding:3px 10px;border-bottom-left-radius:8px;border-bottom-right-radius:8px;
-}
-.player-card.dead{opacity:.45;filter:grayscale(1)}
-.player-card.shield{background:var(--ivory-dim)}
-.player-card .pname{flex:1;font-weight:800;font-size:1.05rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.player-card .pname small{display:block;font-size:.65rem;font-weight:800;color:var(--red);letter-spacing:.04em}
-.player-card .plives{
-  font-family:'Bungee',cursive;font-size:1.5rem;line-height:1;
-  min-width:56px;text-align:right;
-}
-.player-card .plives.neg{color:var(--red)}
-.player-card .plives small{font-family:'Nunito',sans-serif;font-size:.6rem;font-weight:800;display:block;color:#8a8577;letter-spacing:.05em}
-.player-card.dead .plives{font-size:1.2rem}
-.hit{animation:hitflash .5s ease}
-@keyframes hitflash{0%{background:#f3c8c2}100%{background:var(--ivory)}}
-.heal{animation:healflash .5s ease}
-@keyframes healflash{0%{background:#d9ecc8}100%{background:var(--ivory)}}
 
 /* setup list */
 .setup-item{display:flex;align-items:center;gap:10px;background:rgba(248,244,230,.08);border-radius:10px;padding:10px 12px;margin-bottom:8px}
@@ -283,6 +249,7 @@ details.gamelog summary{cursor:pointer;font-weight:800;text-transform:uppercase;
 .log-list li b{color:var(--ivory)}
 .log-list li.round{color:var(--gold);font-weight:800}
 .fx-overlay{position:fixed;inset:0;z-index:99;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:20px}
+.fx-anim{z-index:120}
 .fx-msg{font-family:'Bungee',cursive;font-size:clamp(1.25rem,6vw,2rem);line-height:1.2;text-align:center;color:var(--gold);background:rgba(24,28,38,.92);border:3px solid var(--gold);border-radius:18px;padding:16px 20px;box-shadow:var(--shadow);animation:fxPop .45s cubic-bezier(.2,1.6,.4,1) both}
 .fx-msg.bad{color:#fff;border-color:var(--red);background:rgba(156,46,34,.94)}
 .fx-p{position:absolute;font-size:2rem;animation:fxRain 2.2s ease both}
@@ -304,13 +271,13 @@ details.gamelog summary{cursor:pointer;font-weight:800;text-transform:uppercase;
 .preset-item .pbtns button{padding:8px 10px;font-size:.8rem}
 
 /* ---------- Tutto ---------- */
-.standing{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(0,0,0,.12)}
+.standing{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(248,244,230,.14)}
 .standing:last-child{border-bottom:none}
-.standing .pos{font-family:'Bungee',cursive;width:24px;text-align:center;color:var(--pip);opacity:.55;font-size:.95rem}
-.standing.leader .pos{color:var(--gold);opacity:1}
+.standing .pos{font-family:'Bungee',cursive;width:24px;text-align:center;color:var(--ivory-dim);font-size:.95rem}
+.standing.leader .pos{color:var(--gold)}
 .standing .name{font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .standing .pts{font-weight:800;font-variant-numeric:tabular-nums;font-size:1.05rem}
-.standing .bar{height:6px;border-radius:3px;background:rgba(0,0,0,.1);margin-top:4px;overflow:hidden}
+.standing .bar{height:6px;border-radius:3px;background:rgba(248,244,230,.12);margin-top:4px;overflow:hidden}
 .standing .bar i{display:block;height:100%;background:var(--green);border-radius:3px;transition:width .4s ease}
 .standing.leader .bar i{background:var(--gold)}
 .standing.current{
@@ -324,9 +291,6 @@ details.gamelog summary{cursor:pointer;font-weight:800;text-transform:uppercase;
   padding:4px 10px;white-space:nowrap;
 }
 
-.tutto-entry{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.tutto-entry .who{font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ivory)}
-.tutto-entry input{width:104px;text-align:right}
 .quick{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 14px}
 .quick button{background:rgba(248,244,230,.08);border:2px solid rgba(248,244,230,.2);color:var(--ivory-dim);padding:7px 11px;font-size:.78rem;border-radius:8px}
 
@@ -394,9 +358,6 @@ tfoot td{border-top:2px solid rgba(248,244,230,.3);font-weight:800;color:var(--g
 .combo-card .cstats div{text-align:center}
 .combo-card .cstats b{display:block;font-family:'Bungee',cursive;color:var(--gold);font-size:1.1rem}
 .combo-card .cstats small{font-size:.62rem;color:var(--ivory-dim);text-transform:uppercase;letter-spacing:.04em}
-.trend-bars{display:flex;align-items:flex-end;gap:4px;height:60px;margin-top:10px}
-.trend-bars .bar-col{flex:1;background:var(--gold);border-radius:3px 3px 0 0;min-height:2px;position:relative}
-.trend-bars .bar-col.neg{background:var(--red)}
 .overview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
 .overview-grid .cell{background:rgba(248,244,230,.08);border-radius:10px;padding:12px 8px;text-align:center}
 .overview-grid .cell b{display:block;font-family:'Bungee',cursive;color:var(--gold);font-size:1.4rem}
@@ -434,7 +395,114 @@ function disambiguateNames(names){
   });
 }
 function brandTitle(txt){ return `<h1 class="brand-title"><img class="brand-logo" src="icon-192.png" alt="Logo">${txt}</h1>`; }
+// Platzierung mit Gleichstand ("1, 2, 2, 4") für absteigend bessere Werte.
+function competitionRanks(values, higherIsBetter=true){
+  return values.map(v=>1 + values.filter(o=>higherIsBetter ? o>v : o<v).length);
+}
 function rotateToStart(arr, idx){ const n=arr.length; return Array.from({length:n}, (_,k)=>arr[(idx+k)%n]); }
+
+/* ---------- Gemeinsame UI-Bausteine (von allen drei Spielen genutzt) ---------- */
+// ▲▼-Buttons zum Umsortieren einer Liste; moveFn ist der Name der globalen
+// Funktion (Index, Richtung).
+function reorderButtonsHTML(i, len, moveFn, label){
+  const l = label ? esc(label)+' ' : 'Spieler ';
+  return `<div class="reorder">
+      <button class="btn-ghost" style="padding:4px 8px" onclick="${moveFn}(${i},-1)" ${i===0?'disabled':''} aria-label="${l}nach oben">▲</button>
+      <button class="btn-ghost" style="padding:4px 8px" onclick="${moveFn}(${i},1)" ${i===len-1?'disabled':''} aria-label="${l}nach unten">▼</button>
+    </div>`;
+}
+// Nummerierte Namensliste (Setup-Übersicht / Reihenfolge für die Revanche).
+function orderedNamesHTML(names, moveFn, extraFn){
+  return names.map((n,i)=>`
+    <div class="setup-item">
+      <span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span>
+      <span class="n">${esc(n)}</span>
+      ${moveFn ? reorderButtonsHTML(i, names.length, moveFn, n) : ''}
+      ${extraFn ? extraFn(n,i) : ''}
+    </div>`).join('');
+}
+function swapInPlace(arr, i, dir){
+  const j = i+dir;
+  if(j<0 || j>=arr.length) return false;
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  return true;
+}
+
+// Rangliste für Score-Bildschirme. rows: [{val, who, meta}]
+function scoreListHTML(rows, emptyText, shame){
+  if(!rows.length) return `<div class="hint">${emptyText}</div>`;
+  return `<ol class="score-list${shame?' shame':''}">${rows.map(r=>`<li><span class="val">${r.val}</span><span class="who">${r.who}</span>${r.meta!==undefined?`<span class="meta">${r.meta}</span>`:''}</li>`).join('')}</ol>`;
+}
+// Top-10 der Spieler:innen nach einem Zahlenfeld (absteigend, nur Werte > 0).
+function topPlayersBy(players, field, fmtVal){
+  return Object.entries(players).filter(([,v])=>v[field]>0).sort((a,b)=>b[1][field]-a[1][field]).slice(0,10)
+    .map(([n,v])=>({val:fmtVal?fmtVal(v[field],v):`${v[field]}×`, who:esc(n), meta:`${v.games} Spiele`}));
+}
+
+// Protokoll pro Partie (30er, Tutto, Yatzy)
+function addLogTo(game, html, cls){
+  if(!game) return;
+  game.log = game.log || [];
+  game.log.unshift({html, cls:cls||''});
+  if(game.log.length>80) game.log.pop();
+}
+function logPanelHTML(game){
+  if(!game || !game.log || !game.log.length) return '';
+  return `<details class="panel gamelog" open><summary>Protokoll</summary><ul class="log-list">${game.log.map(l=>`<li class="${l.cls}">${l.html}</li>`).join('')}</ul></details>`;
+}
+
+/* ---------- Vorlagen (Presets) — gemeinsame Logik ---------- */
+const MAX_PRESETS = 12;
+function loadPresetList(key){
+  try{
+    const p = JSON.parse(localStorage.getItem(key));
+    if(Array.isArray(p)) return p.filter(v=>v && typeof v.name==='string' && Array.isArray(v.players));
+  }catch(e){}
+  return [];
+}
+// Liest den Namen aus dem Eingabefeld und fügt die Vorlage ein bzw. ersetzt
+// eine gleichnamige. Gibt false zurück, wenn nichts gespeichert wurde.
+function upsertPreset(list, inputId, build){
+  const inp = $('#'+inputId);
+  const name = (inp && inp.value || '').trim();
+  if(!name){ if(inp) inp.focus(); return false; }
+  const idx = list.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
+  if(idx<0 && list.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return false; }
+  const preset = {name, ...build(), d:Date.now()};
+  if(idx>=0) list[idx] = preset; else list.push(preset);
+  return true;
+}
+function confirmDeletePreset(list, i, onDone){
+  const v = list[i];
+  if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{ list.splice(i,1); onDone(); });
+}
+function presetListHTML(list, loadFn, deleteFn, describe){
+  if(!list.length) return '';
+  return `
+      <div class="panel">
+        <h2>Vorlage laden</h2>
+        ${list.map((v,i)=>`
+          <div class="preset-item">
+            <div class="pn"><b>${esc(v.name)}</b><small>${describe(v)}</small></div>
+            <div class="pbtns">
+              <button class="btn-ivory" onclick="${loadFn}(${i})">Laden</button>
+              <button class="btn-ghost" onclick="${deleteFn}(${i})" aria-label="Vorlage ${esc(v.name)} löschen">✕</button>
+            </div>
+          </div>`).join('')}
+        <div class="hint">${list.length} von ${MAX_PRESETS} Vorlagen belegt.</div>
+      </div>`;
+}
+function presetSaveHTML(inputId, saveFn, hint){
+  return `
+      <div class="panel">
+        <h2>Als Vorlage speichern</h2>
+        <div class="hint" style="margin:0 0 10px">${hint}</div>
+        <div class="row">
+          <input type="text" id="${inputId}" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')${saveFn}()">
+          <button class="btn-ivory" onclick="${saveFn}()" style="flex:none">Speichern</button>
+        </div>
+      </div>`;
+}
 
 /* ---------- Gemeinsame "Wer beginnt?"-Auswahl (vor Spielstart/Revanche) ---------- */
 let starterPickState = null; // {names, title, idx, onConfirm, onBack}
@@ -484,10 +552,42 @@ function loadGameLog(){
 }
 let GAME_LOG = loadGameLog();
 function saveGameLog(){ safeSetItem(GAMELOG_KEY, JSON.stringify(GAME_LOG)); }
+// winner: ein Name oder (bei Gleichstand) ein Array mehrerer Namen.
 function addGameLogEntry(game, winner, players, extra){
-  GAME_LOG.unshift({game, winner, players, ts:Date.now(), ...(extra||{})});
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  const winners = Array.isArray(winner) ? winner : [winner];
+  GAME_LOG.unshift({id, game, winner:joinNames(winners), winners, players, ts:Date.now(), ...(extra||{})});
   GAME_LOG = GAME_LOG.slice(0,500);
   saveGameLog();
+  return id;
+}
+// Entfernt einen Eintrag wieder (z. B. wenn ein Sieg per "Rückgängig"
+// zurückgenommen wird). Die Spielstatistik selbst wird separat über den
+// Snapshot zurückgesetzt.
+function removeGameLogEntryById(id){
+  if(!id) return;
+  const i = GAME_LOG.findIndex(e=>e.id===id);
+  if(i>=0){ GAME_LOG.splice(i,1); saveGameLog(); }
+}
+
+/* ---------- Undo-Snapshots (Spielstand + Statistik gemeinsam) ---------- */
+// Statistiken werden bei jedem Zug sofort persistiert. Damit "Rückgängig"
+// diese Seiteneffekte korrekt mit zurückrollt, wird die Statistik im selben
+// Snapshot mitgesichert. Ein in der Zwischenzeit erfasster Partie-Eintrag
+// (Sieg) wird beim Zurückrollen wieder aus dem Spiele-Log entfernt.
+function makeSnapshot(game, stats){ return JSON.stringify({game, stats}); }
+function restoreSnapshot(json, currentGameObj){
+  const snap = JSON.parse(json);
+  const curId = currentGameObj && currentGameObj.logEntryId;
+  if(curId && (!snap.game || snap.game.logEntryId!==curId)) removeGameLogEntryById(curId);
+  return snap;
+}
+function entryWinners(e){ return Array.isArray(e.winners) && e.winners.length ? e.winners : [e.winner]; }
+function joinNames(names){ return names.length<=1 ? (names[0]||'') : names.slice(0,-1).join(', ')+' & '+names[names.length-1]; }
+// Alle Indizes mit dem Bestwert (Gleichstand = geteilter Sieg).
+function topIndices(values){
+  const best = Math.max(...values);
+  return values.map((v,i)=>v===best?i:-1).filter(i=>i>=0);
 }
 function dayKey(ts){ const d=new Date(ts); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function fmtDayLabel(key){
@@ -496,6 +596,14 @@ function fmtDayLabel(key){
 }
 
 /* ---------- Namens-Autovervollständigung ---------- */
+// Übernimmt die Schreibweise eines bereits bekannten Namens ("anna" → "Anna"),
+// damit Statistiken nicht nach Gross-/Kleinschreibung getrennt werden.
+function canonicalName(name){
+  const n = name.trim();
+  const hit = knownPlayerNames().find(k=>k.toLowerCase()===n.toLowerCase());
+  return hit || n;
+}
+function prepareNames(raw){ return disambiguateNames(raw.map(canonicalName)); }
 function knownPlayerNames(){
   const names = new Set();
   try{ Object.keys((STATS30&&STATS30.players)||{}).forEach(n=>names.add(n)); }catch(e){}
@@ -522,51 +630,103 @@ function setAnimEnabled(on){ safeSetItem(ANIM_KEY, on ? 'on' : 'off'); }
 function playFX(kind, text){
   if(!animEnabled()) return;
   if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  document.querySelectorAll('.fx-overlay').forEach(el=>el.remove());
-  const ov=document.createElement('div'); ov.className='fx-overlay';
+  document.querySelectorAll('.fx-anim').forEach(el=>el.remove());
+  const ov=document.createElement('div'); ov.className='fx-overlay fx-anim'; ov.setAttribute('aria-hidden','true');
   const msg=document.createElement('div'); msg.className='fx-msg '+(kind==='bad'?'bad':''); msg.textContent=text; ov.appendChild(msg);
   const emojis = kind==='bad' ? ['💥','⚡','🎲'] : ['🎲','✨','🏆'];
   for(let i=0;i<10;i++){ const p=document.createElement('span'); p.className='fx-p'; p.textContent=emojis[Math.floor(Math.random()*emojis.length)]; p.style.left=(Math.random()*92+2)+'%'; p.style.animationDelay=(Math.random()*.5)+'s'; ov.appendChild(p); }
   document.body.appendChild(ov); setTimeout(()=>ov.remove(),2600);
 }
 
+// Effekte werden während eines Zugs vorgemerkt und nach dem nächsten
+// render() abgespielt, damit sie über dem neuen Bildschirm erscheinen.
+let pendingFX = null;
+function queueFX(kind, text){ if(text) pendingFX = {kind, text}; }
+function flushFX(){ if(pendingFX){ const f = pendingFX; pendingFX = null; playFX(f.kind, f.text); } }
+
 /* ---------- Eigene Dialoge (ersetzen confirm()/alert()) ---------- */
-function closeModal(){ const m=$('#modalOverlay'); if(m) m.remove(); }
-function showConfirm(text, onYes){
-  closeModal();
-  const ov=document.createElement('div');
-  ov.className='fx-overlay'; ov.id='modalOverlay';
-  ov.style.pointerEvents='auto'; ov.style.background='rgba(24,28,38,.88)';
+// Barrierefrei: role="dialog" + aria-modal, Fokus springt in den Dialog und
+// bleibt dort (Tab-Falle), Escape schliesst/bricht ab, danach kehrt der Fokus
+// zum auslösenden Element zurück. Der Hintergrund ist solange "inert".
+let modalReturnFocus = null;
+function openModal(innerHTML, opts){
+  const o = opts || {};
+  const returnTo = (document.activeElement && document.activeElement!==document.body) ? document.activeElement : modalReturnFocus;
+  closeModal(true);
+  modalReturnFocus = returnTo;
+  const ov = document.createElement('div');
+  ov.className = 'fx-overlay modal-overlay'; ov.id = 'modalOverlay';
+  ov.style.pointerEvents = 'auto'; ov.style.background = 'rgba(24,28,38,.88)';
   ov.innerHTML = `
-    <div class="panel winner" style="max-width:340px;background:var(--ivory);color:var(--pip);pointer-events:auto;text-align:center">
-      <p style="color:var(--pip);font-weight:700;margin-bottom:18px">${esc(text)}</p>
+    <div class="panel winner" role="${o.alert?'alertdialog':'dialog'}" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"
+         style="max-width:340px;width:100%;background:var(--ivory);color:var(--pip);pointer-events:auto;text-align:center">${innerHTML}</div>`;
+  ov._onEscape = o.onEscape || (()=>closeModal());
+  document.body.appendChild(ov);
+  app.inert = true; app.setAttribute('aria-hidden','true');
+  const first = ov.querySelector('[data-autofocus]') || ov.querySelector('button') || ov.querySelector('[role]');
+  if(first) first.focus();
+  return ov;
+}
+function closeModal(keepFocusTarget){
+  const m = $('#modalOverlay');
+  if(!m) return;
+  m.remove();
+  app.inert = false; app.removeAttribute('aria-hidden');
+  if(!keepFocusTarget){
+    const t = modalReturnFocus; modalReturnFocus = null;
+    if(t && document.contains(t)) t.focus();
+  }
+}
+document.addEventListener('keydown', e=>{
+  const m = $('#modalOverlay');
+  if(!m) return;
+  if(e.key==='Escape'){ e.preventDefault(); m._onEscape(); return; }
+  if(e.key==='Tab'){
+    const f = [...m.querySelectorAll('button:not([disabled]),input,select,[href]')];
+    if(!f.length) return;
+    const first = f[0], last = f[f.length-1];
+    if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+    else if(!m.contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+  }
+});
+function showConfirm(text, onYes){
+  openModal(`
+      <p id="modalTitle" style="color:var(--pip);font-weight:700;margin-bottom:18px">${esc(text)}</p>
       <div class="row">
         <button class="btn-ghost" id="modalNo" style="border-color:rgba(34,32,28,.3);color:var(--pip)">Abbrechen</button>
-        <button class="btn-primary" id="modalYes">Ja, weiter</button>
-      </div>
-    </div>`;
-  document.body.appendChild(ov);
-  $('#modalNo').onclick = closeModal;
+        <button class="btn-primary" id="modalYes" data-autofocus>Ja, weiter</button>
+      </div>`, {alert:true});
+  $('#modalNo').onclick = ()=>closeModal();
   $('#modalYes').onclick = ()=>{ closeModal(); onYes(); };
 }
 function showAlert(text){
-  closeModal();
-  const ov=document.createElement('div');
-  ov.className='fx-overlay'; ov.id='modalOverlay';
-  ov.style.pointerEvents='auto'; ov.style.background='rgba(24,28,38,.88)';
-  ov.innerHTML = `
-    <div class="panel winner" style="max-width:340px;background:var(--ivory);color:var(--pip);pointer-events:auto;text-align:center">
-      <p style="color:var(--pip);font-weight:700;margin-bottom:18px">${esc(text)}</p>
-      <button class="btn-primary btn-wide" id="modalOk">OK</button>
-    </div>`;
-  document.body.appendChild(ov);
-  $('#modalOk').onclick = closeModal;
+  openModal(`
+      <p id="modalTitle" style="color:var(--pip);font-weight:700;margin-bottom:18px">${esc(text)}</p>
+      <button class="btn-primary btn-wide" id="modalOk">OK</button>`, {alert:true});
+  $('#modalOk').onclick = ()=>closeModal();
 }
 
 /* ---------- Speicher-Status (localStorage kann in Privatmodus/voll fehlschlagen) ---------- */
 function safeSetItem(key, value){
-  try{ localStorage.setItem(key, value); scheduleCloudPush(); return true; }
+  try{
+    // Unveränderte Werte nicht erneut schreiben: sonst würde jeder render()
+    // den Sync-Zeitstempel hochzählen und einen unnötigen Cloud-Push auslösen.
+    if(localStorage.getItem(key)===value) return true;
+    localStorage.setItem(key, value);
+    markKeyChanged(key);
+    return true;
+  }
   catch(e){ showStorageWarning(); return false; }
+}
+// Entfernt einen Schlüssel und merkt sich die Löschung (Tombstone), damit eine
+// beendete Partie beim nächsten Sync nicht aus der Cloud zurückkommt.
+function safeRemoveItem(key){
+  try{
+    if(localStorage.getItem(key)===null) return;
+    localStorage.removeItem(key);
+    markKeyChanged(key);
+  }catch(e){}
 }
 let storageWarningShown = false;
 function showStorageWarning(){
@@ -580,25 +740,147 @@ function showStorageWarning(){
 }
 
 /* ---------- Cloud-Sync (Firebase Auth + Firestore, geräteübergreifend) ---------- */
+// Pro Datenschlüssel wird lokal festgehalten, wann er zuletzt geändert wurde,
+// und wann zuletzt erfolgreich mit der Cloud abgeglichen wurde. So lassen sich
+// beim Login lokale (z. B. offline gespielte) und Cloud-Änderungen pro
+// Schlüssel zusammenführen, statt alles blind zu überschreiben.
+const SYNC_META_KEY = 'dice-games-sync-meta-v1';
+function loadSyncMeta(){
+  try{
+    const m = JSON.parse(localStorage.getItem(SYNC_META_KEY));
+    if(m && typeof m==='object') return {keys:(m.keys && typeof m.keys==='object') ? m.keys : {}, lastSync:+m.lastSync||0};
+  }catch(e){}
+  return {keys:{}, lastSync:0};
+}
+let SYNC_META = loadSyncMeta();
+function saveSyncMeta(){ try{ localStorage.setItem(SYNC_META_KEY, JSON.stringify(SYNC_META)); }catch(e){} }
+function markKeyChanged(key){
+  if(!ALL_DATA_KEYS.includes(key)) return;
+  SYNC_META.keys[key] = Date.now();
+  saveSyncMeta();
+  scheduleCloudPush();
+}
+
 let cloudUser = null;
 let cloudPushTimer = null;
+let cloudRetryTimer = null;
+let cloudSyncError = null;
 
 function scheduleCloudPush(){
   if(!cloudUser || !window.__fbPushData) return;
   clearTimeout(cloudPushTimer);
-  cloudPushTimer = setTimeout(()=>{
-    const values = {};
-    ALL_DATA_KEYS.forEach(k=>{ const v = localStorage.getItem(k); if(v!==null) values[k]=v; });
-    window.__fbPushData(values).catch(e=>console.error('Cloud-Push fehlgeschlagen', e));
-  }, 1200);
+  cloudPushTimer = setTimeout(pushToCloudNow, 1200);
+}
+function hasUnsyncedChanges(){
+  return Object.values(SYNC_META.keys).some(ts=>ts > SYNC_META.lastSync);
+}
+function collectLocalValues(){
+  const values = {};
+  ALL_DATA_KEYS.forEach(k=>{ const v = localStorage.getItem(k); if(v!==null) values[k]=v; });
+  return values;
+}
+async function pushToCloudNow(){
+  clearTimeout(cloudPushTimer); cloudPushTimer = null;
+  clearTimeout(cloudRetryTimer); cloudRetryTimer = null;
+  if(!cloudUser || !window.__fbPushData) return;
+  const updatedAt = Date.now();
+  try{
+    await window.__fbPushData({values:collectLocalValues(), meta:{...SYNC_META.keys}, updatedAt});
+    SYNC_META.lastSync = Math.max(SYNC_META.lastSync, updatedAt);
+    saveSyncMeta();
+    setCloudSyncError(null);
+  }catch(e){
+    console.error('Cloud-Push fehlgeschlagen', e);
+    setCloudSyncError('Letzte Synchronisierung fehlgeschlagen — wird automatisch erneut versucht.');
+    cloudRetryTimer = setTimeout(()=>{ if(hasUnsyncedChanges()) pushToCloudNow(); }, 30000);
+  }
+}
+function setCloudSyncError(msg){
+  if(cloudSyncError===msg) return;
+  cloudSyncError = msg;
+  refreshCloudStatus();
+}
+// Aktualisiert nur die Cloud-Statusanzeige, ohne den ganzen Bildschirm neu zu
+// rendern (damit Eingaben/Fokus erhalten bleiben).
+function refreshCloudStatus(){
+  const el = document.getElementById('cloudStatus');
+  if(el) el.outerHTML = cloudStatusHTML();
+}
+window.refreshCloudStatus = refreshCloudStatus;
+// Ausstehenden (entprellten) Push nicht verlieren, wenn die App in den
+// Hintergrund geht oder geschlossen wird.
+function flushCloudPush(){ if(cloudPushTimer || (cloudUser && hasUnsyncedChanges())) pushToCloudNow(); }
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') flushCloudPush(); });
+window.addEventListener('pagehide', flushCloudPush);
+window.addEventListener('online', ()=>{ if(cloudUser && hasUnsyncedChanges()) pushToCloudNow(); });
+
+function mergeGameLogs(a, b){
+  const seen = new Set(), out = [];
+  [...a, ...b].forEach(e=>{
+    if(!e || typeof e!=='object') return;
+    const key = e.id || `${e.ts}|${e.game}|${e.winner}`;
+    if(seen.has(key)) return;
+    seen.add(key); out.push(e);
+  });
+  return out.sort((x,y)=>(y.ts||0)-(x.ts||0)).slice(0,500);
+}
+function parseArray(json){ try{ const a = JSON.parse(json); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+
+// Führt Cloud- und lokale Daten pro Schlüssel zusammen. Gibt true zurück,
+// wenn lokal Neueres vorliegt, das anschliessend hochgeladen werden muss.
+function mergeCloudData(cloud){
+  const cv = (cloud && cloud.values && typeof cloud.values==='object') ? cloud.values : {};
+  const cm = (cloud && cloud.meta && typeof cloud.meta==='object') ? cloud.meta : {};
+  const cloudUpdated = (cloud && +cloud.updatedAt) || 0;
+  const lastSync = SYNC_META.lastSync || 0;
+  let needPush = false;
+  const changedKeys = [];
+  ALL_DATA_KEYS.forEach(k=>{
+    const lv = localStorage.getItem(k);
+    const cloudVal = typeof cv[k]==='string' ? cv[k] : null;
+    const lt = +SYNC_META.keys[k] || 0;
+    // Ältere Cloud-Dokumente haben noch keine Zeitstempel pro Schlüssel.
+    const ct = +cm[k] || (cloudVal!==null ? cloudUpdated : 0);
+    if(lv===cloudVal){ if(ct>lt) SYNC_META.keys[k]=ct; return; }
+    let take;
+    if(cloudVal===null && ct===0) take = 'local';          // Cloud kennt den Schlüssel gar nicht
+    else if(lv===null && lt===0) take = 'cloud';           // lokal nie vorhanden gewesen
+    else {
+      const localChanged = lt > lastSync, cloudChanged = ct > lastSync;
+      if(localChanged && cloudChanged) take = (k===GAMELOG_KEY) ? 'merge' : (lt>=ct ? 'local' : 'cloud');
+      else if(localChanged) take = 'local';
+      else take = 'cloud';
+    }
+    try{
+      if(take==='cloud'){
+        if(cloudVal===null) localStorage.removeItem(k); else localStorage.setItem(k, cloudVal);
+        SYNC_META.keys[k] = ct;
+        changedKeys.push(k);
+      } else if(take==='merge'){
+        localStorage.setItem(k, JSON.stringify(mergeGameLogs(parseArray(lv), parseArray(cloudVal))));
+        SYNC_META.keys[k] = Date.now();
+        changedKeys.push(k);
+        needPush = true;
+      } else {
+        needPush = true;
+      }
+    }catch(e){ showStorageWarning(); }
+  });
+  if(!needPush) SYNC_META.lastSync = Math.max(lastSync, cloudUpdated);
+  saveSyncMeta();
+  if(changedKeys.length) reloadAllFromStorage(changedKeys);
+  return needPush;
 }
 
-function applyCloudValues(values){
-  if(!values) return;
-  ALL_DATA_KEYS.forEach(k=>{ if(typeof values[k]==='string') localStorage.setItem(k, values[k]); });
+// Lädt den In-Memory-Zustand nach einem Import/Cloud-Abgleich neu.
+function reloadAllFromStorage(changedKeys){
+  const changed = k => !changedKeys || changedKeys.includes(k);
   STATS30 = loadStats30(); PRESETS30 = loadPresets30();
-  STATS_TUTTO = loadStatsTutto(); PRESETS_TUTTO = loadPresetsTutto(); loadTutto();
-  STATS_YATZY = loadStatsYatzy(); PRESETS_YATZY = loadPresetsYatzy(); loadYatzy();
+  if(changed(GAME30_KEY)){ game30 = loadGame30(); history30 = []; }
+  STATS_TUTTO = loadStatsTutto(); PRESETS_TUTTO = loadPresetsTutto();
+  if(changed(TUTTO_KEY)){ gameTutto = null; loadTutto(); historyTutto = []; }
+  STATS_YATZY = loadStatsYatzy(); PRESETS_YATZY = loadPresetsYatzy();
+  if(changed(YATZY_KEY)){ gameYatzy = null; loadYatzy(); historyYatzy = []; }
   GAME_LOG = loadGameLog();
 }
 
@@ -606,13 +888,11 @@ async function handleCloudAuthChange(user){
   cloudUser = user;
   if(user){
     try{
-      const cloudValues = window.__fbPullData ? await window.__fbPullData() : null;
-      if(cloudValues && Object.keys(cloudValues).length){
-        applyCloudValues(cloudValues);
-      } else {
-        scheduleCloudPush(); // erster Login: lokale Daten als Cloud-Kopie anlegen
-      }
+      const cloud = window.__fbPullData ? await window.__fbPullData() : null;
+      if(mergeCloudData(cloud)) await pushToCloudNow();
     }catch(e){ console.error('Cloud-Sync fehlgeschlagen', e); showAlert('Cloud-Sync momentan nicht erreichbar. Die App funktioniert weiter lokal.'); }
+  } else {
+    setCloudSyncError(null);
   }
   render();
 }
@@ -625,35 +905,53 @@ async function signInWithGoogle(){
 }
 async function signOutOfGoogle(){
   if(!window.__fbSignOut) return;
+  await pushToCloudNow();
   try{ await window.__fbSignOut(); }catch(e){}
 }
 function cloudStatusHTML(){
+  if(window.__fbReady===undefined){
+    // Firebase-Modul lädt noch — nicht kurz "nicht eingerichtet" anzeigen.
+    return `<div id="cloudStatus" class="hint" style="text-align:center;margin:0 0 14px">☁️ Cloud-Sync wird geladen …</div>`;
+  }
   if(!window.__fbReady){
-    return `<div class="hint" style="text-align:center;margin:0 0 14px">☁️ Cloud-Sync ist nicht eingerichtet — Daten bleiben nur lokal auf diesem Gerät.</div>`;
+    return `<div id="cloudStatus" class="hint" style="text-align:center;margin:0 0 14px">☁️ Cloud-Sync ist nicht verfügbar — Daten bleiben nur lokal auf diesem Gerät.</div>`;
   }
   if(cloudUser){
     return `
-      <div class="panel" style="display:flex;align-items:center;gap:12px">
+      <div id="cloudStatus" class="panel" style="display:flex;align-items:center;gap:12px">
         <img src="${esc(cloudUser.photoURL||'icon-192.png')}" alt="" style="width:40px;height:40px;border-radius:50%;flex:none;background:var(--ivory)">
         <div style="flex:1;min-width:0">
           <div style="font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cloudUser.displayName||cloudUser.email||'Angemeldet')}</div>
-          <div class="hint" style="margin:0">☁️ Cloud-Sync aktiv — Daten sind geräteübergreifend</div>
+          <div class="hint" style="margin:0">${cloudSyncError ? `⚠️ ${esc(cloudSyncError)}` : '☁️ Cloud-Sync aktiv — Daten sind geräteübergreifend'}</div>
         </div>
         <button class="btn-ghost" style="flex:none" onclick="signOutOfGoogle()">Abmelden</button>
       </div>`;
   }
-  return `<button class="btn-ivory btn-wide" style="margin-bottom:14px" onclick="signInWithGoogle()">🔒 Mit Google anmelden für Cloud-Sync</button>`;
+  return `<button id="cloudStatus" class="btn-ivory btn-wide" style="margin-bottom:14px" onclick="signInWithGoogle()">🔒 Mit Google anmelden für Cloud-Sync</button>`;
 }
 
 /* ---------- Bildschirm-Wachhalten (Wake Lock) ---------- */
-let wakeLock = null;
-async function keepAwake(){
-  try{ if('wakeLock' in navigator){ wakeLock = await navigator.wakeLock.request('screen'); } }
-  catch(e){ /* nicht unterstützt oder abgelehnt — egal */ }
+// Nur aktiv, solange in einem der drei Spiele eine Partie läuft und die
+// Spielansicht offen ist — auf Übersicht/Changelog/Scores oder nach
+// Spielende wird die Sperre wieder freigegeben. Wird nach jedem render()
+// und beim Zurückkehren in die App neu ausgewertet.
+let wakeLock = null, wakeLockBusy = false;
+async function updateWakeLock(){
+  if(!('wakeLock' in navigator) || wakeLockBusy) return;
+  const wanted = document.visibilityState==='visible' && currentView==='play' && !starterPickState && isGameInProgress();
+  wakeLockBusy = true;
+  try{
+    if(wanted && !wakeLock){
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', ()=>{ wakeLock = null; });
+    } else if(!wanted && wakeLock){
+      const l = wakeLock; wakeLock = null;
+      await l.release();
+    }
+  }catch(e){ /* nicht unterstützt oder abgelehnt — egal */ }
+  finally{ wakeLockBusy = false; }
 }
-document.addEventListener('visibilitychange', ()=>{
-  if(document.visibilityState==='visible' && currentGame) keepAwake();
-});
+document.addEventListener('visibilitychange', updateWakeLock);
 
 /* ---------- Spielauswahl-Bildschirm ---------- */
 function renderGamePicker(){
@@ -687,6 +985,7 @@ function renderGamePicker(){
 }
 function chooseGame(g){
   currentGame = g;
+  statsTab = 'overview';
   currentView = 'play';
   render();
 }
@@ -702,7 +1001,86 @@ function tabsHTML(){
   </nav>`;
 }
 
+/* ---------- Routing über URL-Hash (Browser-/Android-Zurück-Taste) ---------- */
+const SPECIAL_ROUTES = {overview:'__overview__', daily:'__daily__', history:'__history__', changelog:'__changelog__'};
+function routeHash(){
+  if(!currentGame) return '#/';
+  const special = Object.keys(SPECIAL_ROUTES).find(k=>SPECIAL_ROUTES[k]===currentGame);
+  if(special) return '#/'+special;
+  return '#/'+currentGame+(currentView==='scores'?'/scores':'');
+}
+function applyHash(hash){
+  const [first, second] = (hash||'').replace(/^#\/?/,'').split('/');
+  if(['30er','tutto','yatzy'].includes(first)){ currentGame = first; currentView = second==='scores' ? 'scores' : 'play'; }
+  else if(SPECIAL_ROUTES[first]){ currentGame = SPECIAL_ROUTES[first]; currentView = first==='overview' ? 'scores' : 'play'; }
+  else { currentGame = null; currentView = 'play'; }
+}
+let routeReady = false;
+function syncHash(){
+  const h = routeHash();
+  const cur = location.hash || '#/';
+  if(cur===h) return;
+  if(routeReady) history.pushState(null, '', h); else history.replaceState(null, '', h);
+}
+window.addEventListener('popstate', ()=>{
+  starterPickState = null;
+  closeModal(true);
+  applyHash(location.hash);
+  render();
+});
+
+/* ---------- Scroll-/Fokus-Erhalt beim Neu-Rendern ---------- */
+// render() ersetzt den kompletten Inhalt. Bleibt man auf demselben Bildschirm,
+// werden Scrollpositionen (Seite, Tabellen, Protokoll) und der Fokus wieder
+// hergestellt; bei einem Bildschirmwechsel geht es oben los.
+let lastScreenKey = null;
+function screenKey(){
+  let detail = '';
+  if(starterPickState) detail = 'pick';
+  else if(currentView==='scores') detail = statsTab;
+  else if(currentGame==='30er') detail = game30 ? game30.phase : 'setup'+setupStep30;
+  else if(currentGame==='tutto') detail = gameTutto ? 'game' : 'setup'+setupStepTutto;
+  else if(currentGame==='yatzy') detail = gameYatzy ? (gameYatzy.finished?'done':'game') : 'setup'+setupStepYatzy;
+  return routeHash()+'|'+detail;
+}
+function captureViewState(){
+  const a = document.activeElement;
+  const focusKey = a && a!==document.body && app.contains(a) ? (a.id ? '#'+a.id : (a.dataset && a.dataset.fkey ? `[data-fkey="${a.dataset.fkey}"]` : null)) : null;
+  let sel = null;
+  try{ if(focusKey && a.selectionStart!=null) sel = [a.selectionStart, a.selectionEnd]; }catch(e){}
+  return {
+    y: window.scrollY,
+    hs: [...app.querySelectorAll('.hist-scroll,.lives-strip')].map(e=>e.scrollLeft),
+    logs: [...app.querySelectorAll('.log-list')].map(e=>e.scrollTop),
+    focusKey, sel
+  };
+}
+function restoreViewState(st){
+  app.querySelectorAll('.hist-scroll,.lives-strip').forEach((e,i)=>{ if(st.hs[i]!=null) e.scrollLeft = st.hs[i]; });
+  app.querySelectorAll('.log-list').forEach((e,i)=>{ if(st.logs[i]!=null) e.scrollTop = st.logs[i]; });
+  if(st.focusKey){
+    const el = app.querySelector(st.focusKey);
+    if(el){
+      el.focus({preventScroll:true});
+      try{ if(st.sel && el.setSelectionRange) el.setSelectionRange(st.sel[0], st.sel[1]); }catch(e){}
+    }
+  }
+  window.scrollTo(0, st.y);
+}
+
 function render(){
+  const key = screenKey();
+  const sameScreen = key===lastScreenKey;
+  const view = sameScreen ? captureViewState() : null;
+  renderScreen();
+  if(view) restoreViewState(view);
+  else if(lastScreenKey!==null) window.scrollTo(0,0);
+  lastScreenKey = key;
+  syncHash();
+  updateWakeLock();
+  flushFX();
+}
+function renderScreen(){
   if(starterPickState){ renderStarterPickGeneric(); return; }
   if(currentGame==='__overview__'){ renderOverallStats(); return; }
   if(currentGame==='__daily__'){ renderDailyStats(); return; }
@@ -710,13 +1088,13 @@ function render(){
   if(currentGame==='__changelog__'){ renderChangelog(); return; }
   if(!currentGame){ renderGamePicker(); return; }
   if(currentGame==='30er'){
-    if(currentView==='scores') renderScores30(); else render30();
+    if(currentView==='scores') (statsTab==='h2h' ? showH2H30() : renderScores30()); else render30();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   } else if(currentGame==='tutto'){
-    if(currentView==='scores') renderScoresTutto(); else renderTutto();
+    if(currentView==='scores') (statsTab==='h2h' ? showH2HTutto() : renderScoresTutto()); else renderTutto();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   } else if(currentGame==='yatzy'){
-    if(currentView==='scores') renderScoresYatzy(); else renderYatzy();
+    if(currentView==='scores') (statsTab==='h2h' ? showH2HYatzy() : renderScoresYatzy()); else renderYatzy();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   }
 }
@@ -736,48 +1114,23 @@ function diceFor(t){ return t/5; }
 
 /* ---------- Presets (Vorlagen) ---------- */
 const PRESET_KEY_30 = 'dreissiger-presets-v1';
-function loadPresets30(){
-  try{
-    const p = JSON.parse(localStorage.getItem(PRESET_KEY_30));
-    if(Array.isArray(p)) return p;
-  }catch(e){}
-  return [];
-}
+function loadPresets30(){ return loadPresetList(PRESET_KEY_30).filter(v=>v.opts && typeof v.opts==='object'); }
 let PRESETS30 = loadPresets30();
 function savePresets30(){ safeSetItem(PRESET_KEY_30, JSON.stringify(PRESETS30)); }
-
 function saveCurrentPreset30(){
-  const nameInput = $('#presetNameInput');
-  const name = (nameInput && nameInput.value || '').trim();
-  if(!name){ if(nameInput) nameInput.focus(); return; }
-  const preset = {
-    name,
-    players: setupPlayers30.map(p=>p.name),
-    opts: {...setupOpts30},
-    d: Date.now()
-  };
-  const idx = PRESETS30.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
-  if(idx>=0) PRESETS30[idx]=preset; else PRESETS30.push(preset);
-  PRESETS30 = PRESETS30.slice(0,12);
+  if(!upsertPreset(PRESETS30, 'presetNameInput', ()=>({players:setupPlayers30.map(p=>p.name), opts:{...setupOpts30}}))) return;
   savePresets30();
-  renderSetup30();
+  render();
 }
 function loadPreset30(i){
   const v = PRESETS30[i];
   if(!v) return;
   setupPlayers30 = v.players.map(n=>({name:n}));
-  setupOpts30 = {...v.opts};
+  setupOpts30 = {...setupOpts30, ...v.opts};
   setupStep30 = 1; // Schritt 1, damit die Reihenfolge per ▲▼ direkt anpassbar ist
-  renderSetup30();
+  render();
 }
-function deletePreset30(i){
-  const v = PRESETS30[i];
-  if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{
-    PRESETS30.splice(i,1);
-    savePresets30();
-    renderSetup30();
-  });
-}
+function deletePreset30(i){ confirmDeletePreset(PRESETS30, i, ()=>{ savePresets30(); render(); }); }
 
 /* ---------- Statistiken ---------- */
 function loadStats30(){
@@ -846,23 +1199,17 @@ function avgDuration30(){
   if(!STATS30.durations.length) return null;
   return STATS30.durations.reduce((a,b)=>a+b,0)/STATS30.durations.length;
 }
-function addLog30(html, cls){ if(game30){ game30.log = game30.log || []; game30.log.unshift({html, cls:cls||''}); if(game30.log.length>80) game30.log.pop(); } }
+function addLog30(html, cls){ addLogTo(game30, html, cls); }
 function fmtDate(ts){ return new Date(ts).toLocaleDateString('de-CH'); }
-function logHTML30(){
-  if(!game30 || !game30.log || !game30.log.length) return '';
-  return `<details class="panel gamelog" open><summary>Protokoll</summary><ul class="log-list">${game30.log.map(l=>`<li class="${l.cls}">${l.html}</li>`).join('')}</ul></details>`;
-}
+function logHTML30(){ return logPanelHTML(game30); }
 function renderScores30(){
-  const byWins = Object.entries(STATS30.players).filter(([,v])=>v.wins>0).sort((a,b)=>b[1].wins-a[1].wins).slice(0,10);
-  const byDeaths = Object.entries(STATS30.players).filter(([,v])=>v.deaths>0).sort((a,b)=>b[1].deaths-a[1].deaths).slice(0,10);
-  const byAttacks = Object.entries(STATS30.players).filter(([,v])=>v.attacksDealt>0).sort((a,b)=>b[1].attacksDealt-a[1].attacksDealt).slice(0,10);
   const byLowest = Object.entries(STATS30.players).filter(([,v])=>v.lowestRoll!==null).sort((a,b)=>a[1].lowestRoll-b[1].lowestRoll).slice(0,10);
   const empty = t => `<div class="hint">${t}</div>`;
   const avgDur = avgDuration30();
 
   // Nach Würfelanzahl filterbar, da z.B. ein -24-Fehlwurf bei 8 Würfeln etwas
   // anderes bedeutet als bei 2 Würfeln (unterschiedliche Wertebereiche).
-  const scoreFilter = STATS30.scoreFilter || 0;
+  const scoreFilter = scoreFilter30;
   const diceSet = [...new Set([...STATS30.steals, ...STATS30.rolls, ...STATS30.lowestScores].map(e=>e.dice))].sort((a,b)=>a-b);
   const flt = arr => (scoreFilter ? arr.filter(e=>e.dice===scoreFilter) : arr).slice(0,10);
   const steals = flt(STATS30.steals), rolls = flt(STATS30.rolls), lowestScores = flt(STATS30.lowestScores);
@@ -872,19 +1219,19 @@ function renderScores30(){
     <div class="sub">Statistiken bleiben lokal auf diesem Gerät gespeichert</div>
     <div class="stat-tabs">
       <button class="stat-tab on">📊 Übersicht</button>
-      <button class="stat-tab" onclick="showH2H30()">⚔️ Kopf-an-Kopf</button>
+      <button class="stat-tab" onclick="setStatsTab('h2h')">⚔️ Kopf-an-Kopf</button>
     </div>
     ${avgDur ? `<div class="panel"><h2>⏱ Spieldauer</h2><div class="hint" style="margin:0">Ø ${fmtDuration(avgDur)} über ${STATS30.durations.length} beendete${STATS30.durations.length===1?'s':''} Spiel${STATS30.durations.length===1?'':'e'}.</div></div>` : ''}
     <div class="panel"><h2>🏆 Hall of Fame</h2>
-      ${byWins.length ? `<ol class="score-list">${byWins.map(([n,v])=>`<li><span class="val">${v.wins}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch keine Siege gespeichert.')}
+      ${scoreListHTML(topPlayersBy(STATS30.players, 'wins'), 'Noch keine Siege gespeichert.')}
     </div>
     <div class="panel"><h2>🙈 Hall of Shame</h2>
       <div class="hint" style="margin:-4px 0 8px">Wer am häufigsten auf 0/unter 0 gefallen ist.</div>
-      ${byDeaths.length ? `<ol class="score-list shame">${byDeaths.map(([n,v])=>`<li><span class="val">${v.deaths}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch keine Ausschiede oder Minus-Stürze registriert.')}
+      ${scoreListHTML(topPlayersBy(STATS30.players, 'deaths'), 'Noch keine Ausschiede oder Minus-Stürze registriert.', true)}
     </div>
     <div class="panel"><h2>⚔️ Meiste Abzüge ausgeteilt</h2>
       <div class="hint" style="margin:-4px 0 8px">Wer am häufigsten erfolgreich angegriffen hat.</div>
-      ${byAttacks.length ? `<ol class="score-list">${byAttacks.map(([n,v])=>`<li><span class="val">${v.attacksDealt}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch keine Angriffe registriert.')}
+      ${scoreListHTML(topPlayersBy(STATS30.players, 'attacksDealt'), 'Noch keine Angriffe registriert.')}
     </div>
     ${diceSet.length>1 ? `<div class="chips" role="group" aria-label="Nach Würfelanzahl filtern">
       <button class="chip ${scoreFilter===0?'on':''}" onclick="setScoreFilter30(0)">Alle</button>
@@ -908,11 +1255,13 @@ function renderScores30(){
     <div style="height:8px"></div>
     <button class="btn-ghost btn-wide" onclick="backToPicker()">← Zur Spielauswahl</button>`;
 }
-function setScoreFilter30(n){ STATS30.scoreFilter = n; renderScores30(); }
+// Reiner UI-Zustand: wird bewusst NICHT mit den Statistiken gespeichert/gesynct.
+let scoreFilter30 = 0;
+function setScoreFilter30(n){ scoreFilter30 = n; render(); }
 function showH2H30(){
   const names = Object.keys(STATS30.players).sort((a,b)=>a.localeCompare(b,'de'));
   renderH2HScreen({
-    title:'30er&#8209;Spiel', backFn:'renderScores30', names,
+    title:'30er&#8209;Spiel', names,
     compute:(a,b)=>({
       aWins: STATS30.players[a] ? STATS30.players[a].wins : 0,
       bWins: STATS30.players[b] ? STATS30.players[b].wins : 0,
@@ -934,20 +1283,29 @@ function showH2H30(){
 function resetStats30(){ showConfirm('Wirklich alle Statistiken löschen?', ()=>{ STATS30={players:{},steals:[],rolls:[],durations:[],lowestScores:[]}; saveStats30(); render(); }); }
 
 function snapshot30(){
-  // Statistiken (Siege, Abzüge, Würfe...) werden bei jedem Zug sofort
-  // persistiert. Damit "Rückgängig" diese Seiteneffekte korrekt mit
-  // zurückrollt, wird STATS30 im selben Snapshot mitgesichert.
-  history30.push(JSON.stringify({game:game30, stats:STATS30}));
+  history30.push(makeSnapshot(game30, STATS30));
   if(history30.length>60) history30.shift();
 }
 function undo30(){
   if(!history30.length) return;
-  const snap = JSON.parse(history30.pop());
+  const snap = restoreSnapshot(history30.pop(), game30);
   game30 = snap.game;
   STATS30 = snap.stats;
   saveStats30();
   render();
 }
+
+/* ---------- Laufende Partie speichern (übersteht Reload/App-Update) ---------- */
+const GAME30_KEY = 'dreissiger-game-v1';
+function loadGame30(){
+  try{
+    const s = JSON.parse(localStorage.getItem(GAME30_KEY));
+    if(s && Array.isArray(s.players) && s.players.length>=2 && typeof s.target==='number') return s;
+  }catch(e){}
+  return null;
+}
+function saveGame30(){ if(game30) safeSetItem(GAME30_KEY, JSON.stringify(game30)); }
+game30 = loadGame30();
 
 /* ---------- Sprüche ---------- */
 const QUIPS = {
@@ -968,33 +1326,15 @@ function renderSetup30(){
 
   let body = '';
   if(step===1){
-    const list = setupPlayers30.map((p,i)=>`
-      <div class="setup-item">
-        <span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span>
-        <span class="n">${esc(p.name)}</span>
-        <div class="reorder">
-          <button class="btn-ghost" style="padding:4px 8px" onclick="movePlayer30(${i},-1)" ${i===0?'disabled':''} aria-label="${esc(p.name)} nach oben">▲</button>
-          <button class="btn-ghost" style="padding:4px 8px" onclick="movePlayer30(${i},1)" ${i===setupPlayers30.length-1?'disabled':''} aria-label="${esc(p.name)} nach unten">▼</button>
-        </div>
-        <button class="x" aria-label="${esc(p.name)} entfernen" onclick="removePlayer30(${i})">✕</button>
-      </div>`).join('');
+    const list = orderedNamesHTML(setupPlayers30.map(p=>p.name), 'movePlayer30',
+      (n,i)=>`<button class="x" aria-label="${esc(n)} entfernen" onclick="removePlayer30(${i})">✕</button>`);
 
     const variants = VARIANTS30.map(t=>`
       <button class="${setupOpts30.target===t?'on':''}" onclick="setTarget30(${t})">${t}er<small>${diceFor(t)} Würfel</small></button>
     `).join('');
 
-    const presetList = PRESETS30.length ? `
-      <div class="panel">
-        <h2>Vorlage laden</h2>
-        ${PRESETS30.map((v,i)=>`
-          <div class="preset-item">
-            <div class="pn"><b>${esc(v.name)}</b><small>${v.players.map(esc).join(', ')} · ${v.opts.target}er · ${v.opts.zeroRule?'0er-Regel':'Instant-Death'}</small></div>
-            <div class="pbtns">
-              <button class="btn-ivory" onclick="loadPreset30(${i})">Laden</button>
-              <button class="btn-ghost" onclick="deletePreset30(${i})" aria-label="Vorlage löschen">✕</button>
-            </div>
-          </div>`).join('')}
-      </div>` : '';
+    const presetList = presetListHTML(PRESETS30, 'loadPreset30', 'deletePreset30',
+      v=>`${v.players.map(esc).join(', ')} · ${v.opts.target}er · ${v.opts.zeroRule?'0er-Regel':'Instant-Death'}`);
 
     body = `
       ${presetList}
@@ -1022,7 +1362,7 @@ function renderSetup30(){
       <div class="panel">
         <h2>Regeln</h2>
         <div class="opt">
-          <input type="checkbox" id="optzero30" ${setupOpts30.zeroRule?'checked':''} onchange="setupOpts30.zeroRule=this.checked;renderSetup30()">
+          <input type="checkbox" id="optzero30" ${setupOpts30.zeroRule?'checked':''} onchange="setupOpts30.zeroRule=this.checked;render()">
           <div class="txt">0er-Regel (Comeback)
             <small>Nur ab 3 Spielern sinnvoll. Leben können ins Minus. Wer unter 0 ist, wird beim Abziehen übersprungen und darf selbst nicht angreifen – kämpft sich aber per Gutschrift wieder hoch.</small>
           </div>
@@ -1048,16 +1388,9 @@ function renderSetup30(){
       <div class="panel">
         <h2>Übersicht</h2>
         <div class="hint" style="margin:0 0 10px">${setupOpts30.target}er-Spiel · ${diceFor(setupOpts30.target)} Würfel · ${setupOpts30.zeroRule?`0er-Regel (Ende bei ${setupOpts30.zeroLimit} unter 0)`:'Instant-Death'} · Abzüge ${setupOpts30.direction==='next'?'im Uhrzeigersinn':'gegen den Uhrzeigersinn'}</div>
-        ${setupPlayers30.map((p,i)=>`<div class="setup-item"><span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span><span class="n">${esc(p.name)}</span></div>`).join('')}
+        ${orderedNamesHTML(setupPlayers30.map(p=>p.name))}
       </div>
-      <div class="panel">
-        <h2>Als Vorlage speichern</h2>
-        <div class="hint" style="margin:0 0 10px">Speichert Spieler und Regeln unter einem Namen — praktisch für den nächsten Spieleabend.</div>
-        <div class="row">
-          <input type="text" id="presetNameInput" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off">
-          <button class="btn-ivory" onclick="saveCurrentPreset30()" style="flex:none">Speichern</button>
-        </div>
-      </div>
+      ${presetSaveHTML('presetNameInput', 'saveCurrentPreset30', 'Speichert Spieler und Regeln unter einem Namen — praktisch für den nächsten Spieleabend.')}
     `;
   }
 
@@ -1067,7 +1400,7 @@ function renderSetup30(){
     <div class="stepbar">Schritt <b>${step}</b> von 3 · ${titles[step]}</div>
     ${body}
     <div class="wizard-nav">
-      ${step>1 ? `<button class="btn-ghost" onclick="setupStep30--;renderSetup30()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
+      ${step>1 ? `<button class="btn-ghost" onclick="setupStep30--;render()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
       ${step<3
         ? `<button class="btn-primary" onclick="setupNext30()">Weiter →</button>`
         : `<button class="btn-primary" onclick="startGame30_pickStarter()" ${setupPlayers30.length<2?'disabled':''}>Spiel starten 🎲</button>`}
@@ -1083,35 +1416,30 @@ function renderSetup30(){
 function setupNext30(){
   if(setupStep30===1 && setupPlayers30.length<2){ return; }
   setupStep30++;
-  renderSetup30();
+  render();
 }
-function setTarget30(t){ setupOpts30.target=t; renderSetup30(); }
-function setDir30(d){ setupOpts30.direction=d; renderSetup30(); }
-function changeZeroLimit30(d){ setupOpts30.zeroLimit = Math.max(1, setupOpts30.zeroLimit+d); renderSetup30(); }
+function setTarget30(t){ setupOpts30.target=t; render(); }
+function setDir30(d){ setupOpts30.direction=d; render(); }
+function changeZeroLimit30(d){ setupOpts30.zeroLimit = Math.max(1, setupOpts30.zeroLimit+d); render(); }
 function addPlayer30(){
   const inp = $('#pname30');
   const name = inp.value.trim();
   if(!name){ inp.focus(); return; }
   setupPlayers30.push({name});
-  renderSetup30();
+  render();
 }
-function removePlayer30(i){ setupPlayers30.splice(i,1); renderSetup30(); }
-function movePlayer30(i, dir){
-  const j = i+dir;
-  if(j<0 || j>=setupPlayers30.length) return;
-  [setupPlayers30[i], setupPlayers30[j]] = [setupPlayers30[j], setupPlayers30[i]];
-  renderSetup30();
-}
+function removePlayer30(i){ setupPlayers30.splice(i,1); render(); }
+function movePlayer30(i, dir){ if(swapInPlace(setupPlayers30, i, dir)) render(); }
 
 function startGame30_pickStarter(){
   if(setupPlayers30.length<2) return;
-  showStarterPick(setupPlayers30.map(p=>p.name), `${setupOpts30.target}er&#8209;Spiel`, (order)=>{
+  showStarterPick(prepareNames(setupPlayers30.map(p=>p.name)), `${setupOpts30.target}er&#8209;Spiel`, (order)=>{
     setupPlayers30 = order.map(i=>setupPlayers30[i]);
     startGame30();
-  }, ()=>renderSetup30());
+  }, ()=>render());
 }
 function startGame30(){
-  const dedupedNames = disambiguateNames(setupPlayers30.map(p=>p.name));
+  const dedupedNames = prepareNames(setupPlayers30.map(p=>p.name));
   const players = dedupedNames.map(name=>({name, lives:null, alive:true, minLives:null}));
   const zeroLimit = Math.max(1, Math.min(setupOpts30.zeroLimit, players.length-1));
   game30 = {
@@ -1127,7 +1455,6 @@ function startGame30(){
   history30=[];
   recordGameStart30();
   addLog30(`Spiel gestartet: ${players.map(p=>`<b>${esc(p.name)}</b>`).join(', ')} · Ziel ${setupOpts30.target} · ${setupOpts30.zeroRule?'0er-Regel':'Instant-Death'} · ${setupOpts30.direction==='next'?'Abzug nach rechts':'Abzug nach links'}.`, 'round');
-  keepAwake();
   render();
 }
 
@@ -1190,11 +1517,13 @@ function submitSum30(sum){
     let q = dmg >= Math.ceil(T/4) ? quip('lowRoll') : (dmg<=2 ? quip('tinyMiss') : null);
     if(!game30.zeroRule){
       cur.lives = Math.max(0, cur.lives);
-      if(cur.lives===0){ cur.alive=false; recordDeath30(cur.name); addLog30(`💀 <b>${esc(cur.name)}</b> ist ausgeschieden.`); m += ' — ausgeschieden! 💀'; q = quip('elimination'); }
+      if(cur.lives===0){ cur.alive=false; recordDeath30(cur.name); addLog30(`💀 <b>${esc(cur.name)}</b> ist ausgeschieden.`); m += ' — ausgeschieden! 💀'; q = quip('elimination'); queueFX('bad', `💀 ${cur.name} ist raus! ${q}`); }
     } else if(cur.lives<0 && !wasUnderZero){
       recordDeath30(cur.name);
       addLog30(`🩸 <b>${esc(cur.name)}</b> fällt unter 0 – kämpft aber weiter (0er-Regel).`);
+      queueFX('bad', `🩸 ${cur.name} fällt unter 0!`);
     }
+    if(!pendingFX && dmg >= Math.ceil(T/4)) queueFX('bad', q);
     game30.msg = {text:m, type:'bad', hitIdx:game30.currentIdx, fx:'hit', quip:q};
     endTurn30();
   } else if(sum===T){
@@ -1207,6 +1536,7 @@ function submitSum30(sum){
     addLog30(`<b>${esc(cur.name)}</b> würfelt ${sum} → <b>+${diff}</b> → Stand <b>${cur.lives}</b>.`);
     if(wasUnderZero){
       let q = cur.lives>=0 ? quip('comeback') : null;
+      queueFX('good', q);
       game30.msg = {text:`${esc(cur.name)}: ${sum} → +${diff} Leben gutgeschrieben (unter 0 gestartet, kein Angriff)`, type:'good', hitIdx:game30.currentIdx, fx:'heal', quip:q};
       endTurn30();
       return;
@@ -1231,6 +1561,7 @@ function submitSum30(sum){
     game30.attackCount = 0;
     game30.phase = 'attack';
     const q = diff >= game30.dice ? quip('highRoll') : null;
+    queueFX('good', q);
     game30.msg = {text:`+${diff} Leben gutgeschrieben für ${esc(cur.name)}!`, type:'good', hitIdx:game30.currentIdx, fx:'heal', quip:q};
     render();
   }
@@ -1284,7 +1615,7 @@ function submitAttack30(){
     }
     if(!game30.zeroRule){
       target.lives = Math.max(0, target.lives);
-      if(target.lives===0){ target.alive=false; recordDeath30(target.name); addLog30(`💀 <b>${esc(target.name)}</b> ist ausgeschieden.`); m += ' — ausgeschieden! 💀'; q = quip('elimination'); }
+      if(target.lives===0){ target.alive=false; recordDeath30(target.name); addLog30(`💀 <b>${esc(target.name)}</b> ist ausgeschieden.`); m += ' — ausgeschieden! 💀'; q = quip('elimination'); queueFX('bad', `💀 ${target.name} ist raus! ${q}`); }
     } else if(target.lives<0){
       // Angriffsziele sind bei der 0er-Regel nie bereits im Minus (siehe
       // attackTargetIdx30), jeder Sturz unter 0 durch einen Angriff ist also
@@ -1292,6 +1623,7 @@ function submitAttack30(){
       recordDeath30(target.name);
       addLog30(`🩸 <b>${esc(target.name)}</b> fällt unter 0 – kämpft aber weiter (0er-Regel).`);
     }
+    if(!pendingFX && q) queueFX('bad', `−${dmg}! ${q}`);
     game30.msg = {text:m, type:'bad', hitIdx:targetIdx, fx:'hit', quip:q};
   } else {
     addLog30(`<b>${esc(cur.name)}</b> trifft keine ${Math.min(game30.attackNum,6)}er – kein Abzug.`);
@@ -1301,16 +1633,35 @@ function submitAttack30(){
   endTurn30();
 }
 
+function winners30(){
+  if(game30.phase==='winner'){ const w = game30.players.find(p=>p.alive); return w ? [w.name] : []; }
+  // Rangliste (0er-Regel): bei Gleichstand teilen sich alle Bestplatzierten den Sieg.
+  return topIndices(game30.players.map(p=>p.lives ?? -Infinity)).map(i=>game30.players[i].name);
+}
+function recordGameEnd30(){
+  if(game30.winnerRecorded) return;
+  const ws = winners30();
+  if(ws.length){
+    ws.forEach(recordWin30);
+    const label = joinNames(ws);
+    addLog30(`🏆 <b>${esc(label)}</b> ${ws.length>1?'teilen sich den Sieg':'gewinnt'}.`, 'round');
+    queueFX('good', `🏆 ${label} ${ws.length>1?'teilen sich den Sieg':'gewinnt'}!`);
+    game30.logEntryId = addGameLogEntry('30er', ws, game30.players.map(p=>p.name));
+  }
+  game30.winnerRecorded = true;
+  finishGame30Duration();
+  recordAllLowestScores30();
+}
 function endTurn30(){
   if(game30.zeroRule && underZeroCount30()>=game30.zeroLimit){
     game30.phase='ranking';
-    if(!game30.winnerRecorded){ const top=[...game30.players].sort((a,b)=>b.lives-a.lives)[0]; if(top){recordWin30(top.name); addLog30(`🏆 <b>${esc(top.name)}</b> gewinnt.`, 'round'); addGameLogEntry('30er', top.name, game30.players.map(p=>p.name));} game30.winnerRecorded=true; finishGame30Duration(); recordAllLowestScores30(); }
+    recordGameEnd30();
     render();
     return;
   }
   if(!game30.zeroRule && livingCount30()<=1){
     game30.phase='winner';
-    if(!game30.winnerRecorded){ const w=game30.players.find(p=>p.alive); if(w){recordWin30(w.name); addLog30(`🏆 <b>${esc(w.name)}</b> gewinnt.`, 'round'); addGameLogEntry('30er', w.name, game30.players.map(p=>p.name));} game30.winnerRecorded=true; finishGame30Duration(); recordAllLowestScores30(); }
+    recordGameEnd30();
     render();
     return;
   }
@@ -1347,7 +1698,7 @@ function sumGrid30(clickFn, highlight=true){
     <details style="margin-top:8px">
       <summary style="cursor:pointer;font-size:.8rem;font-weight:700;color:var(--ivory-dim)">Zahl lieber eintippen?</summary>
       <div class="row" style="margin-top:8px">
-        <input type="number" id="manualSumInput" inputmode="numeric" min="${min}" max="${max}" placeholder="${min}–${max}">
+        <input type="number" id="manualSumInput" inputmode="numeric" enterkeyhint="done" min="${min}" max="${max}" placeholder="${min}–${max}" onkeydown="if(event.key==='Enter')submitManualSum30('${clickFn}')">
         <button class="btn-ivory" style="flex:none" onclick="submitManualSum30('${clickFn}')">Eintragen</button>
       </div>
     </details>`;
@@ -1363,6 +1714,7 @@ function submitManualSum30(clickFn){
 
 function render30(){
   if(!game30){ renderSetup30(); return; }
+  saveGame30();
   if(game30.phase==='winner'){ renderWinner30(); return; }
   if(game30.phase==='ranking'){ renderRanking30(); return; }
 
@@ -1447,16 +1799,19 @@ function render30(){
     ${logHTML30()}
     <div class="toolbar">
       <button class="btn-ghost" onclick="undo30()" ${history30.length?'':'disabled'}>↩ Rückgängig</button>
-      ${game30.zeroRule?'<button class="btn-ghost" onclick="endZeroGame30()">🏁 Beenden</button>':''}
+      ${game30.zeroRule && !isInit ?'<button class="btn-ghost" onclick="endZeroGame30()">🏁 Beenden</button>':''}
       <button class="btn-ghost" onclick="confirmReset30()">Neues Spiel</button>
     </div>
   `;
 }
 
 function endZeroGame30(){
+  // Während der Startleben-Phase gibt es noch keine sinnvolle Rangliste.
+  if(!game30 || game30.phase==='init') return;
   showConfirm('Spiel beenden und Rangliste anzeigen?', ()=>{
+    snapshot30();
     game30.phase='ranking';
-    if(!game30.winnerRecorded){ const top=[...game30.players].sort((a,b)=>b.lives-a.lives)[0]; if(top){recordWin30(top.name); addLog30(`🏆 <b>${esc(top.name)}</b> gewinnt.`, 'round'); addGameLogEntry('30er', top.name, game30.players.map(p=>p.name));} game30.winnerRecorded=true; finishGame30Duration(); recordAllLowestScores30(); }
+    recordGameEnd30();
     render();
   });
 }
@@ -1482,43 +1837,32 @@ function directionPickerHTML30(){
 }
 function setDirRematch30(d){ game30.direction = d; render(); }
 
-function reorderPickerHTML30(){
-  const list = game30.players.map((p,i)=>`
-    <div class="setup-item">
-      <span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span>
-      <span class="n">${esc(p.name)}</span>
-      <div class="reorder">
-        <button class="btn-ghost" style="padding:4px 8px" onclick="moveRematchPlayer30(${i},-1)" ${i===0?'disabled':''} aria-label="${esc(p.name)} nach oben">▲</button>
-        <button class="btn-ghost" style="padding:4px 8px" onclick="moveRematchPlayer30(${i},1)" ${i===game30.players.length-1?'disabled':''} aria-label="${esc(p.name)} nach unten">▼</button>
-      </div>
-    </div>`).join('');
+function rematchOrderHTML(names, moveFn){
   return `
     <div class="panel" style="text-align:left">
       <h2>Reihenfolge für die nächste Runde</h2>
-      ${list}
+      ${orderedNamesHTML(names, moveFn)}
     </div>`;
 }
-function moveRematchPlayer30(i, dir){
-  const j = i+dir;
-  if(j<0 || j>=game30.players.length) return;
-  [game30.players[i], game30.players[j]] = [game30.players[j], game30.players[i]];
-  render();
-}
+function reorderPickerHTML30(){ return rematchOrderHTML(game30.players.map(p=>p.name), 'moveRematchPlayer30'); }
+function moveRematchPlayer30(i, dir){ if(swapInPlace(game30.players, i, dir)) render(); }
 
 function renderRanking30(){
-  const sorted = [...game30.players].sort((a,b)=>b.lives-a.lives);
+  const sorted = [...game30.players].sort((a,b)=>(b.lives??-Infinity)-(a.lives??-Infinity));
+  const ranks = competitionRanks(sorted.map(p=>p.lives ?? -Infinity));
+  const ws = winners30();
   const rows = sorted.map((p,i)=>`
     <div class="rank-item">
-      <span class="pos">${i+1}.</span>
-      <span class="n">${i===0?'👑 ':''}${esc(p.name)}</span>
-      <span class="l ${p.lives<0?'neg':''}">${p.lives}</span>
+      <span class="pos">${ranks[i]}.</span>
+      <span class="n">${ranks[i]===1?'👑 ':''}${esc(p.name)}</span>
+      <span class="l ${p.lives<0?'neg':''}">${p.lives ?? '–'}</span>
     </div>`).join('');
   app.innerHTML = `
     ${brandTitle(`${game30.target}er&#8209;Spiel`)}
     <div class="panel winner">
       <div class="crown">👑</div>
-      <div class="wname">${esc(sorted[0].name)}</div>
-      <p>gewinnt nach ${game30.turn} Zügen!</p>
+      <div class="wname">${esc(joinNames(ws))}</div>
+      <p>${ws.length>1?'teilen sich den Sieg':'gewinnt'} nach ${game30.turn} Zügen!</p>
       ${bigHitLine30()}
       ${durationLine30()}
       ${rows}
@@ -1528,6 +1872,7 @@ function renderRanking30(){
     <button class="btn-primary btn-wide" onclick="rematch30_pickStarter()">Revanche (gleiche Runde)</button>
     <div style="height:8px"></div>
     <button class="btn-ghost btn-wide" onclick="fullReset30()">Neues Spiel</button>
+    ${history30.length ? `<div style="height:8px"></div><button class="btn-ghost btn-wide" onclick="undo30()">↩ Letzten Zug zurücknehmen</button>` : ''}
   `;
 }
 
@@ -1547,6 +1892,7 @@ function renderWinner30(){
     <button class="btn-primary btn-wide" onclick="rematch30_pickStarter()">Revanche (gleiche Runde)</button>
     <div style="height:8px"></div>
     <button class="btn-ghost btn-wide" onclick="fullReset30()">Neues Spiel</button>
+    ${history30.length ? `<div style="height:8px"></div><button class="btn-ghost btn-wide" onclick="undo30()">↩ Letzten Zug zurücknehmen</button>` : ''}
   `;
 }
 
@@ -1566,6 +1912,7 @@ function rematch30(){
   game30.turn=1;
   game30.biggestHit=null;
   game30.winnerRecorded=false;
+  game30.logEntryId=null;
   game30.log=[];
   game30.startedAt=Date.now();
   game30.durationSec=null;
@@ -1576,21 +1923,33 @@ function rematch30(){
 function confirmReset30(){
   showConfirm('Laufendes Spiel wirklich beenden?', fullReset30);
 }
-function fullReset30(){ setupPlayers30=[]; setupStep30=1; game30=null; history30=[]; currentGame=null; render(); }
+function fullReset30(){ setupPlayers30=[]; setupStep30=1; game30=null; history30=[]; safeRemoveItem(GAME30_KEY); currentGame=null; render(); }
 
 /* ============================================================
    TUTTO!  (rundenbasierte Punktetafel, neu im 30er-Look)
    ============================================================ */
 const TUTTO_KEY = 'tutto-tracker-v2';
 const TUTTO_STATS_KEY = 'tutto-stats-v1';
-let gameTutto = null; // {players:[], target:6000, rounds:[[..]], finished:false}
+let gameTutto = null; // {players:[], target:6000, rounds:[[..]], finished:false, winner:{name,score,kleeblatt}}
+let historyTutto = [];
+function snapshotTutto(){ historyTutto.push(makeSnapshot(gameTutto, STATS_TUTTO)); if(historyTutto.length>60) historyTutto.shift(); }
+function undoTutto(){
+  if(!historyTutto.length) return;
+  const snap = restoreSnapshot(historyTutto.pop(), gameTutto);
+  gameTutto = snap.game;
+  STATS_TUTTO = snap.stats;
+  saveStatsTutto();
+  saveTutto();
+  closeModal();
+  render();
+}
 
 function loadTutto(){
   try{
     const raw = localStorage.getItem(TUTTO_KEY);
     if(!raw) return;
     const s = JSON.parse(raw);
-    if(s && s.players && s.players.length){
+    if(s && Array.isArray(s.players) && s.players.length && Array.isArray(s.rounds)){
       gameTutto = s;
       // Rückwärtskompatibel: ältere gespeicherte Partien kannten den
       // Zug-für-Zug-Ablauf noch nicht.
@@ -1630,8 +1989,11 @@ function statPlayerTutto(name){
   if(p.kleeblattWins===undefined) p.kleeblattWins=0;
   return p;
 }
-function recordRoundTutto(round, playerNames){
+// played[i] === false: Spieler:in war in dieser (vorzeitig beendeten) Runde
+// gar nicht mehr dran — dann zählt der 0-Platzhalter nicht in die Statistik.
+function recordRoundTutto(round, playerNames, played){
   round.forEach((v,i)=>{
+    if(played && !played[i]) return;
     const name = playerNames[i];
     const sp = statPlayerTutto(name);
     sp.totalPoints += v;
@@ -1645,10 +2007,11 @@ function recordRoundTutto(round, playerNames){
   });
   saveStatsTutto();
 }
-function recordWinStreakTutto(winnerName, allNames){
+function recordWinStreakTutto(winnerNames, allNames){
+  const ws = Array.isArray(winnerNames) ? winnerNames : [winnerNames];
   allNames.forEach(name=>{
     const sp = statPlayerTutto(name);
-    if(name===winnerName){
+    if(ws.includes(name)){
       sp.streak += 1;
       if(sp.streak > sp.maxStreak) sp.maxStreak = sp.streak;
     } else {
@@ -1667,53 +2030,34 @@ function totalsTutto(){
 
 /* ---------- Presets (Vorlagen) ---------- */
 const PRESET_KEY_TUTTO = 'tutto-presets-v1';
-function loadPresetsTutto(){
-  try{
-    const p = JSON.parse(localStorage.getItem(PRESET_KEY_TUTTO));
-    if(Array.isArray(p)) return p;
-  }catch(e){}
-  return [];
-}
+function loadPresetsTutto(){ return loadPresetList(PRESET_KEY_TUTTO); }
 let PRESETS_TUTTO = loadPresetsTutto();
 function savePresetsTutto(){ safeSetItem(PRESET_KEY_TUTTO, JSON.stringify(PRESETS_TUTTO)); }
-
 function saveCurrentPresetTutto(){
-  const nameInput = $('#presetNameInputTutto');
-  const name = (nameInput && nameInput.value || '').trim();
-  if(!name){ if(nameInput) nameInput.focus(); return; }
-  const preset = {
-    name,
+  if(!upsertPreset(PRESETS_TUTTO, 'presetNameInputTutto', ()=>({
     players: setupPlayersTutto.filter(n=>n.trim()),
-    target: window._tuttoTarget || 6000,
-    d: Date.now()
-  };
-  const idx = PRESETS_TUTTO.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
-  if(idx>=0) PRESETS_TUTTO[idx]=preset; else PRESETS_TUTTO.push(preset);
-  PRESETS_TUTTO = PRESETS_TUTTO.slice(0,12);
+    target: validTargetTutto(setupTargetTutto) ? setupTargetTutto : 6000
+  }))) return;
   savePresetsTutto();
-  renderSetupTutto();
+  render();
 }
 function loadPresetTutto(i){
   const v = PRESETS_TUTTO[i];
   if(!v) return;
   setupPlayersTutto = v.players.slice();
   while(setupPlayersTutto.length<2) setupPlayersTutto.push('');
-  window._tuttoTarget = v.target;
+  setupTargetTutto = validTargetTutto(v.target) ? v.target : 6000;
   setupStepTutto = 1; // Schritt 1, damit die Reihenfolge per ▲▼ direkt anpassbar ist
-  renderSetupTutto();
+  render();
 }
-function deletePresetTutto(i){
-  const v = PRESETS_TUTTO[i];
-  if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{
-    PRESETS_TUTTO.splice(i,1);
-    savePresetsTutto();
-    renderSetupTutto();
-  });
-}
+function deletePresetTutto(i){ confirmDeletePreset(PRESETS_TUTTO, i, ()=>{ savePresetsTutto(); render(); }); }
 
 /* ---------- Setup-Wizard (2 Schritte) ---------- */
 let setupPlayersTutto = ['',''];
 let setupStepTutto = 1;
+let setupTargetTutto = 6000;
+const TUTTO_MIN_TARGET = 500;
+function validTargetTutto(t){ return Number.isInteger(t) && t>=TUTTO_MIN_TARGET; }
 function renderTutto(){
   if(!gameTutto){ renderSetupTutto(); return; }
   renderGameTutto();
@@ -1728,25 +2072,12 @@ function renderSetupTutto(){
     const rows = setupPlayersTutto.map((name,i)=>`
       <div class="row" style="margin-bottom:8px;align-items:center">
         <input type="text" data-tp="${i}" value="${esc(name)}" placeholder="Spielername ${i+1}" maxlength="20" autocomplete="off" list="playerNamesListTutto">
-        <div class="reorder">
-          <button class="btn-ghost" style="padding:4px 8px" onclick="moveTuttoField(${i},-1)" ${i===0?'disabled':''} aria-label="Spieler nach oben">▲</button>
-          <button class="btn-ghost" style="padding:4px 8px" onclick="moveTuttoField(${i},1)" ${i===setupPlayersTutto.length-1?'disabled':''} aria-label="Spieler nach unten">▼</button>
-        </div>
+        ${reorderButtonsHTML(i, setupPlayersTutto.length, 'moveTuttoField')}
         <button class="btn-ghost" style="flex:none;padding:12px 14px" onclick="removeTuttoField(${i})" ${setupPlayersTutto.length<=2?'disabled':''} aria-label="Spieler entfernen">✕</button>
       </div>`).join('');
 
-    const presetList = PRESETS_TUTTO.length ? `
-      <div class="panel">
-        <h2>Vorlage laden</h2>
-        ${PRESETS_TUTTO.map((v,i)=>`
-          <div class="preset-item">
-            <div class="pn"><b>${esc(v.name)}</b><small>${v.players.map(esc).join(', ')} · Ziel ${fmtNum(v.target)}</small></div>
-            <div class="pbtns">
-              <button class="btn-ivory" onclick="loadPresetTutto(${i})">Laden</button>
-              <button class="btn-ghost" onclick="deletePresetTutto(${i})" aria-label="Vorlage löschen">✕</button>
-            </div>
-          </div>`).join('')}
-      </div>` : '';
+    const presetList = presetListHTML(PRESETS_TUTTO, 'loadPresetTutto', 'deletePresetTutto',
+      v=>`${v.players.map(esc).join(', ')} · Ziel ${fmtNum(+v.target||6000)}`);
 
     body = `
       ${presetList}
@@ -1755,8 +2086,8 @@ function renderSetupTutto(){
         ${rows}
         <button class="btn-ghost btn-wide" onclick="addTuttoField()" ${setupPlayersTutto.length>=10?'disabled':''}>+ Spieler</button>
         <label style="margin-top:14px">Zielpunktzahl</label>
-        <input type="number" id="tuttoTarget" value="${window._tuttoTarget||6000}" step="500" min="500" inputmode="numeric">
-        <div class="hint">Wer nach einer abgeschlossenen Runde die Zielpunktzahl erreicht hat, gewinnt. Mit ▲▼ lässt sich die Reihenfolge nachträglich anpassen.</div>
+        <input type="number" id="tuttoTarget" value="${Number.isFinite(setupTargetTutto)?setupTargetTutto:''}" step="500" min="${TUTTO_MIN_TARGET}" inputmode="numeric" aria-describedby="tuttoTargetHint">
+        <div class="hint" id="tuttoTargetHint">Mindestens ${fmtNum(TUTTO_MIN_TARGET)} Punkte. Wer die Zielpunktzahl erreicht, gewinnt sofort. Mit ▲▼ lässt sich die Reihenfolge nachträglich anpassen.</div>
       </div>
       ${nameDatalistHTML('playerNamesListTutto')}
     `;
@@ -1765,17 +2096,10 @@ function renderSetupTutto(){
     body = `
       <div class="panel">
         <h2>Übersicht</h2>
-        <div class="hint" style="margin:0 0 10px">Ziel: ${fmtNum(window._tuttoTarget||6000)} Punkte</div>
-        ${names.map((n,i)=>`<div class="setup-item"><span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span><span class="n">${esc(n)}</span></div>`).join('')}
+        <div class="hint" style="margin:0 0 10px">Ziel: ${fmtNum(setupTargetTutto)} Punkte</div>
+        ${orderedNamesHTML(names)}
       </div>
-      <div class="panel">
-        <h2>Als Vorlage speichern</h2>
-        <div class="hint" style="margin:0 0 10px">Speichert Spieler und Zielpunktzahl unter einem Namen — praktisch für den nächsten Spieleabend.</div>
-        <div class="row">
-          <input type="text" id="presetNameInputTutto" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off">
-          <button class="btn-ivory" onclick="saveCurrentPresetTutto()" style="flex:none">Speichern</button>
-        </div>
-      </div>
+      ${presetSaveHTML('presetNameInputTutto', 'saveCurrentPresetTutto', 'Speichert Spieler und Zielpunktzahl unter einem Namen — praktisch für den nächsten Spieleabend.')}
     `;
   }
 
@@ -1785,7 +2109,7 @@ function renderSetupTutto(){
     <div class="stepbar">Schritt <b>${step}</b> von 2 · ${titles[step]}</div>
     ${body}
     <div class="wizard-nav">
-      ${step>1 ? `<button class="btn-ghost" onclick="setupStepTutto--;renderSetupTutto()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
+      ${step>1 ? `<button class="btn-ghost" onclick="setupStepTutto--;render()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
       ${step<2
         ? `<button class="btn-primary" onclick="setupNextTutto()">Weiter →</button>`
         : `<button class="btn-primary" onclick="startTutto_pickStarter()">Los geht's 🎲</button>`}
@@ -1795,44 +2119,40 @@ function renderSetupTutto(){
     app.querySelectorAll('[data-tp]').forEach(inp=>{
       inp.addEventListener('input', e=>{ setupPlayersTutto[+e.target.dataset.tp] = e.target.value; });
     });
-    $('#tuttoTarget').addEventListener('input', e=>{ window._tuttoTarget = parseInt(e.target.value,10)||6000; });
+    // Beim Tippen nichts automatisch ersetzen (ein leeres Feld bleibt leer);
+    // geprüft wird erst beim "Weiter".
+    $('#tuttoTarget').addEventListener('input', e=>{ setupTargetTutto = parseInt(e.target.value,10); });
   }
 }
 function setupNextTutto(){
   const names = setupPlayersTutto.map(n=>n.trim()).filter(Boolean);
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
+  if(!validTargetTutto(setupTargetTutto)){ showAlert(`Die Zielpunktzahl muss mindestens ${fmtNum(TUTTO_MIN_TARGET)} sein.`); return; }
   setupStepTutto++;
-  renderSetupTutto();
+  render();
 }
-function addTuttoField(){ if(setupPlayersTutto.length<10){ setupPlayersTutto.push(''); renderSetupTutto(); } }
-function removeTuttoField(i){ if(setupPlayersTutto.length>2){ setupPlayersTutto.splice(i,1); renderSetupTutto(); } }
-function moveTuttoField(i, dir){
-  const j = i+dir;
-  if(j<0 || j>=setupPlayersTutto.length) return;
-  [setupPlayersTutto[i], setupPlayersTutto[j]] = [setupPlayersTutto[j], setupPlayersTutto[i]];
-  renderSetupTutto();
-}
+function addTuttoField(){ if(setupPlayersTutto.length<10){ setupPlayersTutto.push(''); render(); } }
+function removeTuttoField(i){ if(setupPlayersTutto.length>2){ setupPlayersTutto.splice(i,1); render(); } }
+function moveTuttoField(i, dir){ if(swapInPlace(setupPlayersTutto, i, dir)) render(); }
 
 function startTutto_pickStarter(){
-  const names = disambiguateNames(setupPlayersTutto.map(n=>n.trim()).filter(Boolean));
+  // Die Eingaben im Setup bleiben unverändert (kein "Max (2)" nach "Zurück");
+  // nur die Anzeige und der Spielstart verwenden die bereinigten Namen.
+  const raw = setupPlayersTutto.map(n=>n.trim()).filter(Boolean);
+  const names = prepareNames(raw);
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
-  // Zielpunktzahl vor dem Wechsel zur Starterauswahl sichern, solange das
-  // Eingabefeld noch im DOM existiert.
-  let target = window._tuttoTarget || parseInt((($('#tuttoTarget')||{}).value), 10);
-  if(!target || target<500) target = 6000;
-  window._tuttoTarget = target;
-  setupPlayersTutto = names;
+  if(!validTargetTutto(setupTargetTutto)){ showAlert(`Die Zielpunktzahl muss mindestens ${TUTTO_MIN_TARGET} sein.`); return; }
   showStarterPick(names, 'Tutto!', (order)=>{
-    setupPlayersTutto = order.map(i=>names[i]);
+    setupPlayersTutto = order.map(i=>raw[i]);
     startTutto();
-  }, ()=>renderSetupTutto());
+  }, ()=>render());
 }
 function startTutto(){
-  const names = disambiguateNames(setupPlayersTutto.map(n=>n.trim()).filter(Boolean));
+  const names = prepareNames(setupPlayersTutto.map(n=>n.trim()).filter(Boolean));
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
-  let target = window._tuttoTarget || parseInt((($('#tuttoTarget')||{}).value), 10);
-  if(!target || target<500) target = 6000;
+  const target = validTargetTutto(setupTargetTutto) ? setupTargetTutto : 6000;
   gameTutto = {players:names, target, rounds:[], finished:false, currentIdx:0, roundInProgress:names.map(()=>0), turnTaken:names.map(()=>false), pendingInput:0, log:[]};
+  historyTutto = [];
   names.forEach(n=>statPlayerTutto(n).games++);
   saveStatsTutto();
   saveTutto();
@@ -1840,11 +2160,8 @@ function startTutto(){
 }
 
 /* ---------- Protokoll ---------- */
-function addLogTutto(html, cls){ if(gameTutto){ gameTutto.log = gameTutto.log || []; gameTutto.log.unshift({html, cls:cls||''}); if(gameTutto.log.length>80) gameTutto.log.pop(); } }
-function logHTMLTutto(){
-  if(!gameTutto || !gameTutto.log || !gameTutto.log.length) return '';
-  return `<details class="panel gamelog" open><summary>Protokoll</summary><ul class="log-list">${gameTutto.log.map(l=>`<li class="${l.cls}">${l.html}</li>`).join('')}</ul></details>`;
-}
+function addLogTutto(html, cls){ addLogTo(gameTutto, html, cls); }
+function logHTMLTutto(){ return logPanelHTML(gameTutto); }
 function liveTotalsTutto(){
   const t = totalsTutto();
   return t.map((v,i)=>v + (gameTutto.roundInProgress[i]||0));
@@ -1857,16 +2174,18 @@ function renderGameTutto(){
   const curIdx = gameTutto.currentIdx;
   const curName = gameTutto.players[curIdx];
   const max = Math.max(gameTutto.target, ...liveTotals);
-  let leaderIdx = 0;
-  liveTotals.forEach((t,i)=>{ if(t>liveTotals[leaderIdx]) leaderIdx=i; });
+  // Sitzreihenfolge bleibt fix; die Zahl links ist aber der echte Rang
+  // (Gleichstand = gleicher Rang, z. B. 1, 2, 2, 4).
+  const ranks = competitionRanks(liveTotals);
+  const topScore = Math.max(...liveTotals);
   const standings = gameTutto.players.map((name,i)=>{
     const pts = liveTotals[i];
     const pct = Math.max(0, Math.min(100, (pts/max)*100));
     const isCurrent = i===curIdx;
-    const isLeader = i===leaderIdx && pts>0;
+    const isLeader = pts===topScore && pts>0;
     return `
     <div class="standing ${isLeader?'leader':''} ${isCurrent?'current':''}">
-      <div class="pos">${i+1}</div>
+      <div class="pos" aria-label="Rang ${ranks[i]}">${ranks[i]}</div>
       <div style="flex:1;min-width:0">
         <div class="name">${esc(name)}${gameTutto.turnTaken[i]?' <small style="color:var(--ivory-dim);font-weight:600">✓ dran gewesen</small>':''}</div>
         <div class="bar"><i style="width:${pct}%"></i></div>
@@ -1880,8 +2199,8 @@ function renderGameTutto(){
 
   const quickVals = [-1000,50,100,150,300,500,1000,2000];
   const quick = quickVals.map(v=>{
-    if(v===-1000) return `<button type="button" onclick="quickStealTutto()">−1000<small style="display:block;font-size:.6rem;font-weight:700;opacity:.8">vom Ersten</small></button>`;
-    return `<button type="button" onclick="quickAddTutto(${v})">${v>0?'+':''}${fmtNum(v)}</button>`;
+    if(v===-1000) return `<button type="button" data-fkey="q-steal" onclick="quickStealTutto()">−1000<small style="display:block;font-size:.6rem;font-weight:700;opacity:.8">vom Ersten</small></button>`;
+    return `<button type="button" data-fkey="q${v}" onclick="quickAddTutto(${v})">${v>0?'+':''}${fmtNum(v)}</button>`;
   }).join('');
 
   let histRows = '';
@@ -1896,8 +2215,9 @@ function renderGameTutto(){
   app.innerHTML = `
     ${brandTitle('Tutto!')}
     <div class="sub">Ziel: ${fmtNum(gameTutto.target)} Punkte</div>
+    ${gameTutto.finished ? `<div class="banner good">🏁 Partie beendet${gameTutto.winner?` — <b>${esc(gameTutto.winner.name)}</b> hat gewonnen${gameTutto.winner.kleeblatt?' (🍀 Kleeblatt)':''}`:''}.<span style="display:block;font-size:.8rem;font-weight:600;margin-top:4px">Weitere Züge werden nicht mehr als Sieg gewertet.</span></div>` : ''}
 
-    <div class="panel"><h2>Rangliste</h2>${standings}</div>
+    <div class="panel"><h2>Spielstand</h2>${standings}<div class="hint" style="margin-top:6px">Sitzreihenfolge bleibt fix — die Zahl links zeigt die aktuelle Platzierung.</div></div>
 
     <div class="panel">
       <h2>${dieSVG(Math.min(((rn-1)%6)+1,6),false,'gold')} Runde ${rn} · ${esc(curName)} ist dran</h2>
@@ -1905,7 +2225,7 @@ function renderGameTutto(){
       <input type="number" step="50" inputmode="numeric" placeholder="0" id="tuttoEntryInput" value="${gameTutto.pendingInput||''}">
       <button class="btn-primary btn-wide" style="margin-top:10px" onclick="confirmTuttoTurn()">Bestätigen ✓</button>
       <div class="hint">Punkte von Hand eintragen oder über die Buttons zusammenklicken. Minuspunkte (z.&nbsp;B. Strasse verpasst) einfach mit Minus eintragen. −1000 schreibt dir automatisch 1000 gut und zieht sie beim aktuellen Spitzenreiter ab. Leeres Feld zählt als 0.</div>
-      <button class="btn-ghost btn-wide" style="margin-top:10px" onclick="kleeblattWinTutto()">🍀 Kleeblatt 2× — Spiel sofort beenden</button>
+      ${gameTutto.finished ? '' : `<button class="btn-ghost btn-wide" style="margin-top:10px" onclick="kleeblattWinTutto()">🍀 Kleeblatt 2× — Spiel sofort beenden</button>`}
     </div>
 
     ${logHTMLTutto()}
@@ -1918,20 +2238,21 @@ function renderGameTutto(){
         <tfoot>${totalsRow}</tfoot>
       </table></div>
       <div class="toolbar">
-        <button class="btn-ghost" onclick="undoRoundTutto()" ${gameTutto.rounds.length?'':'disabled'}>↩ Letzte Runde</button>
+        <button class="btn-ghost" onclick="undoTutto()" ${historyTutto.length?'':'disabled'}>↩ Rückgängig</button>
         <button class="btn-ghost" onclick="confirmResetTutto()">Neues Spiel</button>
       </div>
     </div>
   `;
   const entryInp = $('#tuttoEntryInput');
   if(entryInp){
-    entryInp.addEventListener('input', ()=>{ gameTutto.pendingInput = parseInt(entryInp.value,10)||0; });
+    // Eingabe sofort speichern, damit sie einen Reload/App-Update übersteht.
+    entryInp.addEventListener('input', ()=>{ gameTutto.pendingInput = parseInt(entryInp.value,10)||0; saveTutto(); });
   }
-  checkWinTutto(false);
 }
 
 function quickAddTutto(v){
   gameTutto.pendingInput = (gameTutto.pendingInput||0) + v;
+  saveTutto();
   render();
 }
 
@@ -1955,9 +2276,11 @@ function quickStealTutto(){
       showAlert(`Du bist schon Spitzenreiter:in — es passiert nichts.`);
       return;
     }
+    snapshotTutto();
     gameTutto.roundInProgress[bestIdx] -= 1000;
     gameTutto.pendingInput = (gameTutto.pendingInput||0) + 1000;
     addLogTutto(`<b>${esc(curName)}</b> klaut <b>1000</b> Punkte vom Spitzenreiter <b>${esc(leaderName)}</b>.`);
+    queueFX('bad', `💥 −1000 für ${leaderName}!`);
     saveTutto();
     render();
   });
@@ -1966,7 +2289,7 @@ function quickStealTutto(){
 function finalizeTuttoRound(){
   const round = gameTutto.roundInProgress.slice();
   gameTutto.rounds.push(round);
-  recordRoundTutto(round, gameTutto.players);
+  recordRoundTutto(round, gameTutto.players, gameTutto.turnTaken);
   addLogTutto(`Runde ${gameTutto.rounds.length} abgeschlossen.`, 'round');
   gameTutto.roundInProgress = gameTutto.players.map(()=>0);
   gameTutto.turnTaken = gameTutto.players.map(()=>false);
@@ -1974,9 +2297,11 @@ function finalizeTuttoRound(){
 }
 
 function kleeblattWinTutto(){
+  if(gameTutto.finished) return;
   const idx = gameTutto.currentIdx;
   const winnerName = gameTutto.players[idx];
   showConfirm(`Kleeblatt zweimal gewürfelt von ${winnerName}? Das beendet die Partie sofort — ${winnerName} gewinnt automatisch, unabhängig vom aktuellen Punktestand. Fortfahren?`, ()=>{
+    snapshotTutto();
     finalizeTuttoRound();
     gameTutto.finished = true;
     const finalTotal = totalsTutto()[idx];
@@ -1984,15 +2309,17 @@ function kleeblattWinTutto(){
     statPlayerTutto(winnerName).kleeblattWins = (statPlayerTutto(winnerName).kleeblattWins||0)+1;
     recordWinStreakTutto(winnerName, gameTutto.players);
     saveStatsTutto();
-    saveTutto();
     addLogTutto(`🍀 <b>${esc(winnerName)}</b> würfelt Kleeblatt zweimal — Spiel endet sofort!`, 'round');
-    addGameLogEntry('tutto', winnerName, gameTutto.players.slice(), {score:finalTotal, kleeblatt:true});
+    gameTutto.winner = {name:winnerName, score:finalTotal, kleeblatt:true};
+    gameTutto.logEntryId = addGameLogEntry('tutto', winnerName, gameTutto.players.slice(), {score:finalTotal, kleeblatt:true});
+    saveTutto();
     render();
     renderWinnerTutto(winnerName, finalTotal, true);
   });
 }
 
 function confirmTuttoTurn(){
+  snapshotTutto();
   const idx = gameTutto.currentIdx;
   const v = gameTutto.pendingInput||0;
   const name = gameTutto.players[idx];
@@ -2008,14 +2335,13 @@ function confirmTuttoTurn(){
   const reached = liveTotalsTutto().some(v=>v>=gameTutto.target);
   if(reached){
     finalizeTuttoRound();
+    // Der Sieg wird nur ein einziges Mal gewertet (solange die Partie noch
+    // nicht beendet ist). Nach "Weiterspielen" bleibt gameTutto.finished
+    // gesetzt, weitere Züge zählen also nicht erneut als Sieg.
+    const won = checkWinTutto();
     saveTutto();
-    // Sieg zuerst auswerten (setzt gameTutto.finished + zeigt den Sieger-
-    // Screen), erst danach den Spielstand dahinter neu rendern. In der
-    // umgekehrten Reihenfolge löst render() → renderGameTutto() intern noch
-    // ein checkWinTutto(false) aus, das den Sieg ein zweites Mal auswertet
-    // (doppelter Sieger-Screen übereinander, doppelt gezählter Sieg).
-    checkWinTutto(true);
     render();
+    if(won) renderWinnerTutto(gameTutto.winner.name, gameTutto.winner.score, false, gameTutto.winner.shared);
     return;
   }
 
@@ -2028,18 +2354,6 @@ function confirmTuttoTurn(){
     gameTutto.currentIdx = next;
   }
   saveTutto();
-  checkWinTutto(true);
-  render();
-}
-function undoRoundTutto(){
-  if(!gameTutto.rounds.length) return;
-  gameTutto.rounds.pop();
-  gameTutto.finished = false;
-  gameTutto.roundInProgress = gameTutto.players.map(()=>0);
-  gameTutto.turnTaken = gameTutto.players.map(()=>false);
-  gameTutto.currentIdx = 0;
-  gameTutto.pendingInput = 0;
-  saveTutto();
   render();
 }
 function confirmResetTutto(){
@@ -2048,66 +2362,64 @@ function confirmResetTutto(){
 function resetTutto(){
   const old = gameTutto;
   gameTutto = null;
-  localStorage.removeItem(TUTTO_KEY);
+  historyTutto = [];
+  safeRemoveItem(TUTTO_KEY);
   setupPlayersTutto = old ? old.players.slice() : ['',''];
-  window._tuttoTarget = old ? old.target : 6000;
+  setupTargetTutto = old ? old.target : 6000;
   setupStepTutto = 1;
   render();
 }
-function checkWinTutto(announce){
+// Wertet den Sieg aus, falls die Partie noch läuft und jemand das Ziel
+// erreicht hat. Gibt true zurück, wenn dabei ein Sieg erfasst wurde.
+function checkWinTutto(){
+  if(gameTutto.finished) return false;
   const t = totalsTutto();
-  let best=-1, bi=-1;
-  t.forEach((v,i)=>{ if(v>=gameTutto.target && v>best){ best=v; bi=i; } });
-  if(bi===-1) return;
-  if(announce || !gameTutto.finished){
-    gameTutto.finished = true;
-    statPlayerTutto(gameTutto.players[bi]).wins++;
-    recordWinStreakTutto(gameTutto.players[bi], gameTutto.players);
-    saveStatsTutto();
-    saveTutto();
-    addGameLogEntry('tutto', gameTutto.players[bi], gameTutto.players.slice(), {score:best});
-    renderWinnerTutto(gameTutto.players[bi], best);
-  }
+  const best = Math.max(...t);
+  if(best < gameTutto.target) return false;
+  // Gleichstand an der Spitze = geteilter Sieg (nicht mehr still per Sitzreihenfolge).
+  const ws = topIndices(t).map(i=>gameTutto.players[i]);
+  const name = joinNames(ws);
+  gameTutto.finished = true;
+  ws.forEach(n=>statPlayerTutto(n).wins++);
+  recordWinStreakTutto(ws, gameTutto.players);
+  saveStatsTutto();
+  addLogTutto(`🏆 <b>${esc(name)}</b> ${ws.length>1?'teilen sich den Sieg':'gewinnt'} mit ${fmtNum(best)} Punkten.`, 'round');
+  gameTutto.winner = {name, score:best, shared:ws.length>1};
+  gameTutto.logEntryId = addGameLogEntry('tutto', ws, gameTutto.players.slice(), {score:best});
+  return true;
 }
-function renderWinnerTutto(name, score, viaKleeblatt){
-  const overlay = document.createElement('div');
-  overlay.className = 'fx-overlay';
-  overlay.style.pointerEvents = 'auto';
-  overlay.style.background = 'rgba(24,28,38,.88)';
-  overlay.innerHTML = `
-    <div class="panel winner" style="max-width:340px;background:var(--ivory);color:var(--pip);pointer-events:auto">
-      <div class="crown">${viaKleeblatt?'🍀':'🎉'}</div>
-      <div class="wname" style="color:var(--red)">${esc(name)}</div>
-      <p style="color:var(--pip)">${viaKleeblatt?`gewinnt sofort durch <b>Kleeblatt</b> (2×) — Stand <b>${fmtNum(score)}</b> Punkte`:`hat gewonnen mit <b>${fmtNum(score)}</b> Punkten`}</p>
-      <button class="btn-primary btn-wide" onclick="this.closest('.fx-overlay').remove();resetTutto()">Neues Spiel</button>
+function renderWinnerTutto(name, score, viaKleeblatt, shared){
+  openModal(`
+      <div class="crown" aria-hidden="true">${viaKleeblatt?'🍀':'🎉'}</div>
+      <div class="wname" id="modalTitle" style="color:var(--red)">${esc(name)}</div>
+      <p style="color:var(--pip)">${viaKleeblatt?`gewinnt sofort durch <b>Kleeblatt</b> (2×) — Stand <b>${fmtNum(score)}</b> Punkte`:`${shared?'teilen sich den Sieg':'hat gewonnen'} mit <b>${fmtNum(score)}</b> Punkten`}</p>
+      <button class="btn-primary btn-wide" onclick="closeModal();resetTutto()">Neues Spiel</button>
       <div style="height:8px"></div>
-      <button class="btn-ghost btn-wide" onclick="this.closest('.fx-overlay').remove()">Weiterspielen</button>
-    </div>`;
-  document.body.appendChild(overlay);
+      <button class="btn-ghost btn-wide" data-autofocus style="border-color:rgba(34,32,28,.3);color:var(--pip)" onclick="closeModal()">Weiterspielen</button>
+      <div style="height:8px"></div>
+      <button class="btn-ghost btn-wide" style="border-color:rgba(34,32,28,.3);color:var(--pip)" onclick="undoTutto()">↩ Letzten Zug zurücknehmen</button>`);
 }
 
 function renderScoresTutto(){
-  const byWins = Object.entries(STATS_TUTTO.players).filter(([,v])=>v.wins>0).sort((a,b)=>b[1].wins-a[1].wins).slice(0,10);
   const byAvg = Object.entries(STATS_TUTTO.players)
     .filter(([,v])=>v.totalRounds>0)
     .map(([n,v])=>[n, v, v.totalPoints/v.totalRounds])
     .sort((a,b)=>b[2]-a[2]).slice(0,10);
   const byStreak = Object.entries(STATS_TUTTO.players).filter(([,v])=>v.maxStreak>0).sort((a,b)=>b[1].maxStreak-a[1].maxStreak).slice(0,10);
-  const byKleeblatt = Object.entries(STATS_TUTTO.players).filter(([,v])=>v.kleeblattWins>0).sort((a,b)=>b[1].kleeblattWins-a[1].kleeblattWins).slice(0,10);
   const empty = t => `<div class="hint">${t}</div>`;
   app.innerHTML = `
     ${brandTitle('Tutto!')}
     <div class="sub">Statistiken bleiben lokal auf diesem Gerät gespeichert</div>
     <div class="stat-tabs">
       <button class="stat-tab on">📊 Übersicht</button>
-      <button class="stat-tab" onclick="showH2HTutto()">⚔️ Kopf-an-Kopf</button>
+      <button class="stat-tab" onclick="setStatsTab('h2h')">⚔️ Kopf-an-Kopf</button>
     </div>
     <div class="panel"><h2>🏆 Hall of Fame</h2>
-      ${byWins.length ? `<ol class="score-list">${byWins.map(([n,v])=>`<li><span class="val">${v.wins}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch keine Siege gespeichert.')}
+      ${scoreListHTML(topPlayersBy(STATS_TUTTO.players, 'wins'), 'Noch keine Siege gespeichert.')}
     </div>
     <div class="panel"><h2>🍀 Kleeblatt-Siege</h2>
       <div class="hint" style="margin:-4px 0 8px">Wie oft eine Partie durch Kleeblatt (2×) sofort beendet wurde.</div>
-      ${byKleeblatt.length ? `<ol class="score-list">${byKleeblatt.map(([n,v])=>`<li><span class="val">${v.kleeblattWins}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch kein Kleeblatt-Sieg registriert.')}
+      ${scoreListHTML(topPlayersBy(STATS_TUTTO.players, 'kleeblattWins'), 'Noch kein Kleeblatt-Sieg registriert.')}
     </div>
     <div class="panel"><h2>🔥 Beste Siegesserie</h2>
       <div class="hint" style="margin:-4px 0 8px">Wie viele Spiele in Folge jemand am Stück gewonnen hat.</div>
@@ -2117,7 +2429,7 @@ function renderScoresTutto(){
       ${byAvg.length ? `<ol class="score-list">${byAvg.map(([n,v,avg])=>`<li><span class="val">${Math.round(avg)}</span><span class="who">${esc(n)}</span><span class="meta">${v.totalRounds} Runden</span></li>`).join('')}</ol>` : empty('Noch keine Runden gespielt.')}
     </div>
     <div class="panel"><h2>🚀 Höchste Rundenpunktzahl</h2>
-      ${STATS_TUTTO.bestRound ? `<div class="score-list"><div class="standing"><span class="pos">🥇</span><span class="name">${esc(STATS_TUTTO.bestRound.name)}</span><span class="pts" style="color:var(--pip)">${fmtNum(STATS_TUTTO.bestRound.value)}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_TUTTO.bestRound.d)}</div>` : empty('Noch keine Runde erfasst.')}
+      ${STATS_TUTTO.bestRound ? `<div class="score-list"><div class="standing"><span class="pos">🥇</span><span class="name">${esc(STATS_TUTTO.bestRound.name)}</span><span class="pts" style="color:var(--gold)">${fmtNum(STATS_TUTTO.bestRound.value)}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_TUTTO.bestRound.d)}</div>` : empty('Noch keine Runde erfasst.')}
     </div>
     <div class="panel"><h2>🙈 Niedrigste Rundenpunktzahl</h2>
       ${STATS_TUTTO.worstRound ? `<div class="score-list"><div class="standing"><span class="pos">💩</span><span class="name">${esc(STATS_TUTTO.worstRound.name)}</span><span class="pts" style="color:#e8837a">${fmtNum(STATS_TUTTO.worstRound.value)}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_TUTTO.worstRound.d)}</div>` : empty('Noch keine Runde erfasst.')}
@@ -2130,7 +2442,7 @@ function renderScoresTutto(){
 function showH2HTutto(){
   const names = Object.keys(STATS_TUTTO.players).sort((a,b)=>a.localeCompare(b,'de'));
   renderH2HScreen({
-    title:'Tutto!', backFn:'renderScoresTutto', names,
+    title:'Tutto!', names,
     compute:(a,b)=>({
       aWins: STATS_TUTTO.players[a] ? STATS_TUTTO.players[a].wins : 0,
       bWins: STATS_TUTTO.players[b] ? STATS_TUTTO.players[b].wins : 0,
@@ -2184,7 +2496,7 @@ function loadYatzy(){
     const raw = localStorage.getItem(YATZY_KEY);
     if(!raw) return;
     const s = JSON.parse(raw);
-    if(s && s.players && s.players.length) gameYatzy = s;
+    if(s && Array.isArray(s.players) && s.players.length && Array.isArray(s.scores) && s.scores.length===s.players.length) gameYatzy = s;
   }catch(e){}
 }
 function saveYatzy(){ safeSetItem(YATZY_KEY, JSON.stringify(gameYatzy)); }
@@ -2212,29 +2524,13 @@ function statPlayerYatzy(name){
 }
 
 /* ---------- Presets ---------- */
-function loadPresetsYatzy(){
-  try{
-    const p = JSON.parse(localStorage.getItem(PRESET_KEY_YATZY));
-    if(Array.isArray(p)) return p;
-  }catch(e){}
-  return [];
-}
+function loadPresetsYatzy(){ return loadPresetList(PRESET_KEY_YATZY); }
 let PRESETS_YATZY = loadPresetsYatzy();
 function savePresetsYatzy(){ safeSetItem(PRESET_KEY_YATZY, JSON.stringify(PRESETS_YATZY)); }
 function saveCurrentPresetYatzy(){
-  const nameInput = $('#presetNameInputYatzy');
-  const name = (nameInput && nameInput.value || '').trim();
-  if(!name){ if(nameInput) nameInput.focus(); return; }
-  const preset = {
-    name,
-    players: setupPlayersYatzy.filter(n=>n.trim()),
-    d: Date.now()
-  };
-  const idx = PRESETS_YATZY.findIndex(v=>v.name.toLowerCase()===name.toLowerCase());
-  if(idx>=0) PRESETS_YATZY[idx]=preset; else PRESETS_YATZY.push(preset);
-  PRESETS_YATZY = PRESETS_YATZY.slice(0,12);
+  if(!upsertPreset(PRESETS_YATZY, 'presetNameInputYatzy', ()=>({players:setupPlayersYatzy.filter(n=>n.trim())}))) return;
   savePresetsYatzy();
-  renderSetupYatzy();
+  render();
 }
 function loadPresetYatzy(i){
   const v = PRESETS_YATZY[i];
@@ -2242,16 +2538,9 @@ function loadPresetYatzy(i){
   setupPlayersYatzy = v.players.slice();
   while(setupPlayersYatzy.length<2) setupPlayersYatzy.push('');
   setupStepYatzy = 1; // Schritt 1, damit die Reihenfolge per ▲▼ direkt anpassbar ist
-  renderSetupYatzy();
+  render();
 }
-function deletePresetYatzy(i){
-  const v = PRESETS_YATZY[i];
-  if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{
-    PRESETS_YATZY.splice(i,1);
-    savePresetsYatzy();
-    renderSetupYatzy();
-  });
-}
+function deletePresetYatzy(i){ confirmDeletePreset(PRESETS_YATZY, i, ()=>{ savePresetsYatzy(); render(); }); }
 
 /* ---------- Punkte-Helfer ---------- */
 const UPPER_CAT_MULTIPLIER = {ones:1, twos:2, threes:3, fours:4, fives:5, sixes:6};
@@ -2289,25 +2578,11 @@ function renderSetupYatzy(){
     const rows = setupPlayersYatzy.map((name,i)=>`
       <div class="row" style="margin-bottom:8px;align-items:center">
         <input type="text" data-yp="${i}" value="${esc(name)}" placeholder="Spielername ${i+1}" maxlength="20" autocomplete="off" list="playerNamesListYatzy">
-        <div class="reorder">
-          <button class="btn-ghost" style="padding:4px 8px" onclick="moveYatzyField(${i},-1)" ${i===0?'disabled':''} aria-label="Spieler nach oben">▲</button>
-          <button class="btn-ghost" style="padding:4px 8px" onclick="moveYatzyField(${i},1)" ${i===setupPlayersYatzy.length-1?'disabled':''} aria-label="Spieler nach unten">▼</button>
-        </div>
+        ${reorderButtonsHTML(i, setupPlayersYatzy.length, 'moveYatzyField')}
         <button class="btn-ghost" style="flex:none;padding:12px 14px" onclick="removeYatzyField(${i})" ${setupPlayersYatzy.length<=2?'disabled':''} aria-label="Spieler entfernen">✕</button>
       </div>`).join('');
 
-    const presetList = PRESETS_YATZY.length ? `
-      <div class="panel">
-        <h2>Vorlage laden</h2>
-        ${PRESETS_YATZY.map((v,i)=>`
-          <div class="preset-item">
-            <div class="pn"><b>${esc(v.name)}</b><small>${v.players.map(esc).join(', ')}</small></div>
-            <div class="pbtns">
-              <button class="btn-ivory" onclick="loadPresetYatzy(${i})">Laden</button>
-              <button class="btn-ghost" onclick="deletePresetYatzy(${i})" aria-label="Vorlage löschen">✕</button>
-            </div>
-          </div>`).join('')}
-      </div>` : '';
+    const presetList = presetListHTML(PRESETS_YATZY, 'loadPresetYatzy', 'deletePresetYatzy', v=>v.players.map(esc).join(', '));
 
     body = `
       ${presetList}
@@ -2325,16 +2600,9 @@ function renderSetupYatzy(){
       <div class="panel">
         <h2>Übersicht</h2>
         <div class="hint" style="margin:0 0 10px">Yahtzee-Style · 13 Kategorien · oberer Bonus ab ${UPPER_BONUS_THRESHOLD}</div>
-        ${names.map((n,i)=>`<div class="setup-item"><span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span><span class="n">${esc(n)}</span></div>`).join('')}
+        ${orderedNamesHTML(names)}
       </div>
-      <div class="panel">
-        <h2>Als Vorlage speichern</h2>
-        <div class="hint" style="margin:0 0 10px">Speichert die Spieler unter einem Namen — praktisch für den nächsten Spieleabend.</div>
-        <div class="row">
-          <input type="text" id="presetNameInputYatzy" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off">
-          <button class="btn-ivory" onclick="saveCurrentPresetYatzy()" style="flex:none">Speichern</button>
-        </div>
-      </div>
+      ${presetSaveHTML('presetNameInputYatzy', 'saveCurrentPresetYatzy', 'Speichert die Spieler unter einem Namen — praktisch für den nächsten Spieleabend.')}
     `;
   }
 
@@ -2344,7 +2612,7 @@ function renderSetupYatzy(){
     <div class="stepbar">Schritt <b>${step}</b> von 2 · ${titles[step]}</div>
     ${body}
     <div class="wizard-nav">
-      ${step>1 ? `<button class="btn-ghost" onclick="setupStepYatzy--;renderSetupYatzy()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
+      ${step>1 ? `<button class="btn-ghost" onclick="setupStepYatzy--;render()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
       ${step<2
         ? `<button class="btn-primary" onclick="setupNextYatzy()">Weiter →</button>`
         : `<button class="btn-primary" onclick="startYatzy_pickStarter()">Los geht's 🎲</button>`}
@@ -2358,31 +2626,25 @@ function renderSetupYatzy(){
 }
 function setupNextYatzy(){
   const names = setupPlayersYatzy.map(n=>n.trim()).filter(Boolean);
-  if(names.length<1){ showAlert('Mindestens einen Spieler eintragen.'); return; }
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
   setupStepYatzy++;
-  renderSetupYatzy();
+  render();
 }
-function addYatzyField(){ if(setupPlayersYatzy.length<8){ setupPlayersYatzy.push(''); renderSetupYatzy(); } }
-function removeYatzyField(i){ if(setupPlayersYatzy.length>2){ setupPlayersYatzy.splice(i,1); renderSetupYatzy(); } }
-function moveYatzyField(i, dir){
-  const j = i+dir;
-  if(j<0 || j>=setupPlayersYatzy.length) return;
-  [setupPlayersYatzy[i], setupPlayersYatzy[j]] = [setupPlayersYatzy[j], setupPlayersYatzy[i]];
-  renderSetupYatzy();
-}
+function addYatzyField(){ if(setupPlayersYatzy.length<8){ setupPlayersYatzy.push(''); render(); } }
+function removeYatzyField(i){ if(setupPlayersYatzy.length>2){ setupPlayersYatzy.splice(i,1); render(); } }
+function moveYatzyField(i, dir){ if(swapInPlace(setupPlayersYatzy, i, dir)) render(); }
 
 function startYatzy_pickStarter(){
-  const names = disambiguateNames(setupPlayersYatzy.map(n=>n.trim()).filter(Boolean));
+  const raw = setupPlayersYatzy.map(n=>n.trim()).filter(Boolean);
+  const names = prepareNames(raw);
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
-  setupPlayersYatzy = names;
   showStarterPick(names, 'Yatzy', (order)=>{
-    setupPlayersYatzy = order.map(i=>names[i]);
+    setupPlayersYatzy = order.map(i=>raw[i]);
     startYatzy();
-  }, ()=>renderSetupYatzy());
+  }, ()=>render());
 }
 function startYatzy(){
-  const names = disambiguateNames(setupPlayersYatzy.map(n=>n.trim()).filter(Boolean));
+  const names = prepareNames(setupPlayersYatzy.map(n=>n.trim()).filter(Boolean));
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
   const scores = names.map(()=>{
     const s = {}; YATZY_CATS.forEach(c=>s[c.id]=null); return s;
@@ -2396,15 +2658,11 @@ function startYatzy(){
   saveStatsYatzy();
   saveYatzy();
   addLogYatzy(`Spiel gestartet: ${names.map(n=>`<b>${esc(n)}</b>`).join(', ')}.`, 'round');
-  keepAwake();
   render();
 }
 
-function addLogYatzy(html, cls){ if(gameYatzy){ gameYatzy.log = gameYatzy.log || []; gameYatzy.log.unshift({html, cls:cls||''}); if(gameYatzy.log.length>80) gameYatzy.log.pop(); } }
-function logHTMLYatzy(){
-  if(!gameYatzy || !gameYatzy.log || !gameYatzy.log.length) return '';
-  return `<details class="panel gamelog" open><summary>Protokoll</summary><ul class="log-list">${gameYatzy.log.map(l=>`<li class="${l.cls}">${l.html}</li>`).join('')}</ul></details>`;
-}
+function addLogYatzy(html, cls){ addLogTo(gameYatzy, html, cls); }
+function logHTMLYatzy(){ return logPanelHTML(gameYatzy); }
 
 /* ---------- Spielansicht: Score-Sheet ---------- */
 function renderGameYatzy(){
@@ -2475,8 +2733,8 @@ function renderGameYatzy(){
       <div class="hist-scroll"><table class="yatzy-table">
         <thead><tr>${headRow}</tr></thead>
         <tbody>
-          ${upperRows.map(catRow).join('')}
           <tr class="ysection"><td colspan="${gameYatzy.players.length+1}">Oberer Block</td></tr>
+          ${upperRows.map(catRow).join('')}
           <tr><td>Summe oben</td>${upperSumCells}</tr>
           <tr class="ybonus"><td>Bonus (ab ${UPPER_BONUS_THRESHOLD})</td>${bonusCells}</tr>
           <tr class="ysection"><td colspan="${gameYatzy.players.length+1}">Unterer Block</td></tr>
@@ -2497,10 +2755,13 @@ function renderGameYatzy(){
   `;
 }
 
-function snapshotYatzy(){ historyYatzy.push(JSON.stringify(gameYatzy)); if(historyYatzy.length>60) historyYatzy.shift(); }
+function snapshotYatzy(){ historyYatzy.push(makeSnapshot(gameYatzy, STATS_YATZY)); if(historyYatzy.length>60) historyYatzy.shift(); }
 function undoYatzy(){
   if(!historyYatzy.length) return;
-  gameYatzy = JSON.parse(historyYatzy.pop());
+  const snap = restoreSnapshot(historyYatzy.pop(), gameYatzy);
+  gameYatzy = snap.game;
+  STATS_YATZY = snap.stats;
+  saveStatsYatzy();
   saveYatzy();
   render();
 }
@@ -2522,6 +2783,7 @@ function submitYatzyScore(catId, playerIdx, rawVal){
   const catLabel = YATZY_CATS.find(c=>c.id===catId).label;
   addLogYatzy(`<b>${esc(gameYatzy.players[playerIdx])}</b> trägt bei <b>${catLabel}</b>: <b>${val}</b> ein.`);
   if(catId==='yatzy' && val>0){
+    queueFX('good', `🎰 YATZY für ${gameYatzy.players[playerIdx]}!`);
     statPlayerYatzy(gameYatzy.players[playerIdx]).yatzyCount++;
     saveStatsYatzy();
   }
@@ -2545,10 +2807,11 @@ function finishYatzy(){
   }
   if(!gameYatzy.winnerRecorded){
     const totals = gameYatzy.players.map((p,pi)=>totalYatzy(gameYatzy.scores[pi]));
-    let best=-1, bi=-1;
-    totals.forEach((t,i)=>{ if(t>best){ best=t; bi=i; } });
-    const winnerName = gameYatzy.players[bi];
-    statPlayerYatzy(winnerName).wins++;
+    const best = Math.max(...totals);
+    // Gleichstand an der Spitze = geteilter Sieg.
+    const ws = topIndices(totals).map(i=>gameYatzy.players[i]);
+    const winnerName = joinNames(ws);
+    ws.forEach(n=>statPlayerYatzy(n).wins++);
     if(!STATS_YATZY.bestGame || best > STATS_YATZY.bestGame.total){
       STATS_YATZY.bestGame = {name:winnerName, total:best, d:Date.now()};
     }
@@ -2559,8 +2822,9 @@ function finishYatzy(){
       if(sp.bestScore===null || totals[pi]>sp.bestScore) sp.bestScore = totals[pi];
     });
     gameYatzy.winnerRecorded = true;
-    addLogYatzy(`🏆 <b>${esc(winnerName)}</b> gewinnt mit ${best} Punkten.`, 'round');
-    addGameLogEntry('yatzy', winnerName, gameYatzy.players.slice(), {score:best});
+    addLogYatzy(`🏆 <b>${esc(winnerName)}</b> ${ws.length>1?'teilen sich den Sieg':'gewinnt'} mit ${best} Punkten.`, 'round');
+    queueFX('good', `🏆 ${winnerName} ${ws.length>1?'teilen sich den Sieg':'gewinnt'}!`);
+    gameYatzy.logEntryId = addGameLogEntry('yatzy', ws, gameYatzy.players.slice(), {score:best});
   }
   saveStatsYatzy();
 }
@@ -2571,7 +2835,7 @@ function confirmResetYatzy(){
 function fullResetYatzy(){
   setupPlayersYatzy=['','']; setupStepYatzy=1;
   gameYatzy=null; historyYatzy=[];
-  localStorage.removeItem(YATZY_KEY);
+  safeRemoveItem(YATZY_KEY);
   currentGame=null;
   render();
 }
@@ -2601,18 +2865,20 @@ function rematchYatzy(){
 function renderWinnerScreenYatzy(){
   const totals = gameYatzy.players.map((p,pi)=>({name:p, total:totalYatzy(gameYatzy.scores[pi])}));
   const sorted = [...totals].sort((a,b)=>b.total-a.total);
+  const ranks = competitionRanks(sorted.map(o=>o.total));
+  const ws = sorted.filter((o,i)=>ranks[i]===1).map(o=>o.name);
   const rows = sorted.map((o,i)=>`
     <div class="rank-item">
-      <span class="pos">${i+1}.</span>
-      <span class="n">${i===0?'👑 ':''}${esc(o.name)}</span>
+      <span class="pos">${ranks[i]}.</span>
+      <span class="n">${ranks[i]===1?'👑 ':''}${esc(o.name)}</span>
       <span class="l">${o.total}</span>
     </div>`).join('');
   app.innerHTML = `
     ${brandTitle('Yatzy')}
     <div class="panel winner">
       <div class="crown">👑</div>
-      <div class="wname">${esc(sorted[0].name)}</div>
-      <p>gewinnt mit ${sorted[0].total} Punkten!</p>
+      <div class="wname">${esc(joinNames(ws))}</div>
+      <p>${ws.length>1?'teilen sich den Sieg':'gewinnt'} mit ${sorted[0].total} Punkten!</p>
       ${gameYatzy.durationSec ? `<div class="stat">⏱ Spieldauer: ${fmtDuration(gameYatzy.durationSec)}</div>` : ''}
       ${rows}
     </div>
@@ -2620,36 +2886,18 @@ function renderWinnerScreenYatzy(){
     <button class="btn-primary btn-wide" onclick="rematchYatzy_pickStarter()">Revanche (gleiche Runde)</button>
     <div style="height:8px"></div>
     <button class="btn-ghost btn-wide" onclick="fullResetYatzy()">Neues Spiel</button>
+    ${historyYatzy.length ? `<div style="height:8px"></div><button class="btn-ghost btn-wide" onclick="undoYatzy()">↩ Letzten Eintrag zurücknehmen</button>` : ''}
   `;
 }
-function reorderPickerHTMLYatzy(){
-  const list = gameYatzy.players.map((name,i)=>`
-    <div class="setup-item">
-      <span class="pos" style="font-family:'Bungee',cursive;color:var(--gold);width:26px">${i+1}.</span>
-      <span class="n">${esc(name)}</span>
-      <div class="reorder">
-        <button class="btn-ghost" style="padding:4px 8px" onclick="moveRematchPlayerYatzy(${i},-1)" ${i===0?'disabled':''} aria-label="${esc(name)} nach oben">▲</button>
-        <button class="btn-ghost" style="padding:4px 8px" onclick="moveRematchPlayerYatzy(${i},1)" ${i===gameYatzy.players.length-1?'disabled':''} aria-label="${esc(name)} nach unten">▼</button>
-      </div>
-    </div>`).join('');
-  return `
-    <div class="panel" style="text-align:left">
-      <h2>Reihenfolge für die nächste Runde</h2>
-      ${list}
-    </div>`;
-}
+function reorderPickerHTMLYatzy(){ return rematchOrderHTML(gameYatzy.players, 'moveRematchPlayerYatzy'); }
 function moveRematchPlayerYatzy(i, dir){
-  const j = i+dir;
-  if(j<0 || j>=gameYatzy.players.length) return;
-  [gameYatzy.players[i], gameYatzy.players[j]] = [gameYatzy.players[j], gameYatzy.players[i]];
-  [gameYatzy.scores[i], gameYatzy.scores[j]] = [gameYatzy.scores[j], gameYatzy.scores[i]];
+  if(!swapInPlace(gameYatzy.players, i, dir)) return;
+  swapInPlace(gameYatzy.scores, i, dir);
   render();
 }
 
 /* ---------- Scores ---------- */
 function renderScoresYatzy(){
-  const byWins = Object.entries(STATS_YATZY.players).filter(([,v])=>v.wins>0).sort((a,b)=>b[1].wins-a[1].wins).slice(0,10);
-  const byYatzy = Object.entries(STATS_YATZY.players).filter(([,v])=>v.yatzyCount>0).sort((a,b)=>b[1].yatzyCount-a[1].yatzyCount).slice(0,10);
   const byBest = Object.entries(STATS_YATZY.players).filter(([,v])=>v.bestScore!==null).sort((a,b)=>b[1].bestScore-a[1].bestScore).slice(0,10);
   const empty = t => `<div class="hint">${t}</div>`;
   const avgDur = STATS_YATZY.durations.length ? STATS_YATZY.durations.reduce((a,b)=>a+b,0)/STATS_YATZY.durations.length : null;
@@ -2658,17 +2906,17 @@ function renderScoresYatzy(){
     <div class="sub">Statistiken bleiben lokal auf diesem Gerät gespeichert</div>
     <div class="stat-tabs">
       <button class="stat-tab on">📊 Übersicht</button>
-      <button class="stat-tab" onclick="showH2HYatzy()">⚔️ Kopf-an-Kopf</button>
+      <button class="stat-tab" onclick="setStatsTab('h2h')">⚔️ Kopf-an-Kopf</button>
     </div>
     ${avgDur ? `<div class="panel"><h2>⏱ Spieldauer</h2><div class="hint" style="margin:0">Ø ${fmtDuration(avgDur)} über ${STATS_YATZY.durations.length} beendete${STATS_YATZY.durations.length===1?'s':''} Spiel${STATS_YATZY.durations.length===1?'':'e'}.</div></div>` : ''}
     <div class="panel"><h2>🏆 Hall of Fame</h2>
-      ${byWins.length ? `<ol class="score-list">${byWins.map(([n,v])=>`<li><span class="val">${v.wins}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch keine Siege gespeichert.')}
+      ${scoreListHTML(topPlayersBy(STATS_YATZY.players, 'wins'), 'Noch keine Siege gespeichert.')}
     </div>
     <div class="panel"><h2>🎰 Meiste Yatzys</h2>
-      ${byYatzy.length ? `<ol class="score-list">${byYatzy.map(([n,v])=>`<li><span class="val">${v.yatzyCount}×</span><span class="who">${esc(n)}</span><span class="meta">${v.games} Spiele</span></li>`).join('')}</ol>` : empty('Noch kein Yatzy gewürfelt.')}
+      ${scoreListHTML(topPlayersBy(STATS_YATZY.players, 'yatzyCount'), 'Noch kein Yatzy gewürfelt.')}
     </div>
     <div class="panel"><h2>🚀 Höchste Punktzahl</h2>
-      ${STATS_YATZY.bestGame ? `<div class="score-list"><div class="standing"><span class="pos">🥇</span><span class="name">${esc(STATS_YATZY.bestGame.name)}</span><span class="pts" style="color:var(--pip)">${STATS_YATZY.bestGame.total}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_YATZY.bestGame.d)}</div>` : empty('Noch keine Partie beendet.')}
+      ${STATS_YATZY.bestGame ? `<div class="score-list"><div class="standing"><span class="pos">🥇</span><span class="name">${esc(STATS_YATZY.bestGame.name)}</span><span class="pts" style="color:var(--gold)">${STATS_YATZY.bestGame.total}</span></div></div><div class="hint" style="margin-top:4px">${fmtDate(STATS_YATZY.bestGame.d)}</div>` : empty('Noch keine Partie beendet.')}
     </div>
     <div class="panel"><h2>🎯 Persönliche Bestleistung</h2>
       <div class="hint" style="margin:-4px 0 8px">Höchste je erreichte Punktzahl pro Spieler:in, unabhängig davon, ob die Partie gewonnen wurde.</div>
@@ -2682,7 +2930,7 @@ function renderScoresYatzy(){
 function showH2HYatzy(){
   const names = Object.keys(STATS_YATZY.players).sort((a,b)=>a.localeCompare(b,'de'));
   renderH2HScreen({
-    title:'Yatzy', backFn:'renderScoresYatzy', names,
+    title:'Yatzy', names,
     compute:(a,b)=>({
       aWins: STATS_YATZY.players[a] ? STATS_YATZY.players[a].wins : 0,
       bWins: STATS_YATZY.players[b] ? STATS_YATZY.players[b].wins : 0,
@@ -2704,18 +2952,22 @@ function resetStatsYatzy(){ showConfirm('Wirklich alle Statistiken löschen?', (
    ERWEITERTE STATISTIK-ANSICHT: Kopf-an-Kopf & Gesamtübersicht
    ============================================================ */
 let h2hState = {a:null, b:null};
+let statsTab = 'overview'; // 'overview' | 'h2h' (innerhalb des Scores-Tabs)
+function setStatsTab(t){ statsTab = t; render(); }
 
 /**
  * Generischer Kopf-an-Kopf-Bildschirm für ein einzelnes Spiel.
- * opts = {title, backFn (Funktionsname als String), names, compute(a,b)=>obj, rows(computed)=>[{label,a,b}]}
+ * opts = {title, names, compute(a,b)=>obj, rows(computed)=>[{label,a,b}]}
+ * Läuft über render() (statsTab==='h2h'), Umschalten per setStatsTab() —
+ * keine Funktionsnamen als Strings mehr nötig.
  */
 function renderH2HScreen(opts){
-  const { title, backFn, names } = opts;
+  const { title, names } = opts;
   if(names.length<2){
     app.innerHTML = `
       ${brandTitle(title)}
       <div class="stat-tabs">
-        <button class="stat-tab" onclick="${backFn}()">📊 Übersicht</button>
+        <button class="stat-tab" onclick="setStatsTab('overview')">📊 Übersicht</button>
         <button class="stat-tab on">⚔️ Kopf-an-Kopf</button>
       </div>
       <div class="panel"><div class="hint" style="margin:0">Mindestens zwei Spieler mit gespeicherten Statistiken nötig, um sie zu vergleichen.</div></div>
@@ -2735,15 +2987,15 @@ function renderH2HScreen(opts){
   app.innerHTML = `
     ${brandTitle(title)}
     <div class="stat-tabs">
-      <button class="stat-tab" onclick="${backFn}()">📊 Übersicht</button>
+      <button class="stat-tab" onclick="setStatsTab('overview')">📊 Übersicht</button>
       <button class="stat-tab on">⚔️ Kopf-an-Kopf</button>
     </div>
     <div class="panel">
       <h2>Spieler wählen</h2>
       <div class="h2h-picker">
-        <select id="h2hSelA" onchange="h2hState.a=this.value; ${backFn.replace('renderScores','showH2H')}()">${optionsA}</select>
+        <select id="h2hSelA" onchange="h2hState.a=this.value; render()">${optionsA}</select>
         <span class="h2h-vs">VS</span>
-        <select id="h2hSelB" onchange="h2hState.b=this.value; ${backFn.replace('renderScores','showH2H')}()">${optionsB}</select>
+        <select id="h2hSelB" onchange="h2hState.b=this.value; render()">${optionsB}</select>
       </div>
       <div class="h2h-card">
         <div class="h2h-names"><span style="color:var(--red)">${esc(h2hState.a)}</span><span style="color:var(--blue)">${esc(h2hState.b)}</span></div>
@@ -2832,8 +3084,8 @@ function renderOverallStats(){
       <h2>✨ Animationen</h2>
       <div class="opt">
         <input type="checkbox" id="animToggle" ${animEnabled()?'checked':''} onchange="setAnimEnabled(this.checked)">
-        <div class="txt">Freche Einblendungen bei Treffern & Fehlwürfen
-          <small>Betrifft alle drei Spiele. Wird zusätzlich automatisch deaktiviert, wenn das Betriebssystem "Bewegung reduzieren" eingestellt hat.</small>
+        <div class="txt">Freche Einblendungen bei Treffern, Fehlwürfen & Siegen
+          <small>Betrifft alle drei Spiele (z.&nbsp;B. Ausscheiden und grosse Abzüge im 30er, Punkteklau bei Tutto, Yatzy gewürfelt). Wird zusätzlich automatisch deaktiviert, wenn das Betriebssystem "Bewegung reduzieren" eingestellt hat.</small>
         </div>
       </div>
     </div>
@@ -2859,7 +3111,7 @@ function renderDailyStats(){
   const selKey = dailyStatsDate || todayKey;
   const entries = GAME_LOG.filter(e=>dayKey(e.ts)===selKey).sort((a,b)=>a.ts-b.ts);
   const winCounts = {};
-  entries.forEach(e=>{ winCounts[e.winner] = (winCounts[e.winner]||0)+1; });
+  entries.forEach(e=>{ entryWinners(e).forEach(w=>{ winCounts[w] = (winCounts[w]||0)+1; }); });
   const winnersSorted = Object.entries(winCounts).sort((a,b)=>b[1]-a[1]);
   const empty = t => `<div class="hint">${t}</div>`;
 
@@ -2868,7 +3120,7 @@ function renderDailyStats(){
     return `
     <div class="rank-item">
       <span class="pos" style="width:56px;font-family:'Nunito',sans-serif;font-size:.78rem;font-weight:700;color:var(--ivory-dim)">${new Date(e.ts).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})}</span>
-      <span class="n">${esc(GAME_LABELS[e.game]||e.game)}${e.score!==undefined?` · ${e.score} Pkt.`:''}<br><span style="font-size:.72rem;color:var(--ivory-dim);font-weight:600">${e.players.map(esc).join(', ')}</span></span>
+      <span class="n">${esc(GAME_LABELS[e.game]||e.game)}${e.score!==undefined?` · ${fmtNum(e.score)} Pkt.`:''}${e.kleeblatt?' · 🍀 Kleeblatt':''}<br><span style="font-size:.72rem;color:var(--ivory-dim);font-weight:600">${e.players.map(esc).join(', ')}</span></span>
       <span class="l">🏆 ${esc(e.winner)}</span>
       <button class="btn-ghost" style="flex:none;padding:6px 10px" onclick="deleteGameLogEntry(${i})" aria-label="Eintrag löschen">✕</button>
     </div>`;
@@ -2905,8 +3157,11 @@ function deleteGameLogEntry(idx){
   if(!entry) return;
   showConfirm(`Partie "${GAME_LABELS[entry.game]||entry.game}" (Sieger: ${entry.winner}) wirklich löschen? Sieg/Teilnahme werden auch aus der Spielstatistik entfernt.`, ()=>{
     const statObj = entry.game==='30er' ? STATS30 : entry.game==='tutto' ? STATS_TUTTO : STATS_YATZY;
-    const winnerStat = statObj.players[entry.winner];
-    if(winnerStat && winnerStat.wins>0) winnerStat.wins--;
+    entryWinners(entry).forEach(w=>{
+      const winnerStat = statObj.players[w];
+      if(winnerStat && winnerStat.wins>0) winnerStat.wins--;
+      if(entry.kleeblatt && winnerStat && winnerStat.kleeblattWins>0) winnerStat.kleeblattWins--;
+    });
     (entry.players||[]).forEach(name=>{
       const p = statObj.players[name];
       if(p && p.games>0) p.games--;
@@ -2924,7 +3179,7 @@ function renderGameHistory(){
   const rows = GAME_LOG.map((e,i)=>`
     <div class="rank-item">
       <span class="pos" style="width:auto;font-size:.72rem;font-weight:700;color:var(--ivory-dim)">${fmtDate(e.ts)}</span>
-      <span class="n">${esc(GAME_LABELS[e.game]||e.game)}${e.score!==undefined?` · ${e.score} Pkt.`:''}<br><span style="font-size:.72rem;color:var(--ivory-dim);font-weight:600">${(e.players||[]).map(esc).join(', ')}</span></span>
+      <span class="n">${esc(GAME_LABELS[e.game]||e.game)}${e.score!==undefined?` · ${fmtNum(e.score)} Pkt.`:''}${e.kleeblatt?' · 🍀 Kleeblatt':''}<br><span style="font-size:.72rem;color:var(--ivory-dim);font-weight:600">${(e.players||[]).map(esc).join(', ')}</span></span>
       <span class="l" style="font-size:.85rem">🏆 ${esc(e.winner)}</span>
       <button class="btn-ghost" style="flex:none;padding:6px 10px" onclick="deleteGameLogEntry(${i})" aria-label="Eintrag löschen">✕</button>
     </div>`).join('');
@@ -2943,8 +3198,23 @@ function renderGameHistory(){
 }
 
 /* ---------- Changelog ---------- */
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const CHANGELOG = [
+  {
+    version:'1.7.0', date:'2026-12-21',
+    title:'Grosse Stabilitäts- & Komfortrunde',
+    items:[
+      'Tutto: Sieg wird nach "Weiterspielen" nicht mehr doppelt gezählt; "Rückgängig" nimmt jetzt einzelne Züge inkl. Statistik zurück',
+      'Yatzy: "Rückgängig" setzt auch die Statistik (z. B. Yatzy-Zähler) zurück; "Oberer Block" steht über Einser–Sechser',
+      '30er: laufende Partie wird gespeichert und übersteht Reload und App-Updates',
+      'Cloud-Sync führt lokale und Cloud-Daten zusammen, statt sie zu überschreiben; beendete Partien kommen nicht mehr zurück',
+      'Gleichstand an der Spitze = geteilter Sieg in allen drei Spielen',
+      'Zurück-Taste (Android/Browser) führt zur Spielauswahl statt die App zu schliessen',
+      'Animationen bei Ausscheiden, Punkteklau, Yatzy und Siegen; besser lesbare Bestwerte',
+      'Barrierefreie Dialoge (Tastatur, Escape, Screenreader), Bildschirm bleibt nur während einer Partie wach',
+      'Import prüft Sicherungsdateien vor dem Überschreiben'
+    ]
+  },
   {
     version:'1.6.0', date:'2026-09-22',
     title:'Tutto: Kleeblatt-Sonderregel',
@@ -3032,7 +3302,7 @@ function renderChangelog(){
 
 /* ---------- Export / Import aller lokalen Daten ---------- */
 const ALL_DATA_KEYS = [
-  STATS_KEY_30, PRESET_KEY_30,
+  STATS_KEY_30, PRESET_KEY_30, GAME30_KEY,
   TUTTO_KEY, TUTTO_STATS_KEY, PRESET_KEY_TUTTO,
   YATZY_KEY, YATZY_STATS_KEY, PRESET_KEY_YATZY,
   GAMELOG_KEY
@@ -3048,24 +3318,53 @@ function exportAllData(){
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
 }
+// Prüft die Struktur jedes Schlüssels, bevor etwas überschrieben wird — ein
+// beschädigtes Backup soll die App nicht beim nächsten Rendern abstürzen lassen.
+const isObj = v => v!==null && typeof v==='object' && !Array.isArray(v);
+const isNameList = a => Array.isArray(a) && a.every(n=>typeof n==='string');
+const validPresetList = a => Array.isArray(a) && a.every(v=>isObj(v) && typeof v.name==='string' && isNameList(v.players));
+const validPlayerStats = v => isObj(v) && isObj(v.players) && Object.values(v.players).every(p=>isObj(p) && Number.isFinite(p.wins??0) && Number.isFinite(p.games??0));
+const IMPORT_VALIDATORS = {
+  [STATS_KEY_30]: validPlayerStats,
+  [PRESET_KEY_30]: validPresetList,
+  [GAME30_KEY]: v => isObj(v) && Array.isArray(v.players) && v.players.every(p=>isObj(p) && typeof p.name==='string') && typeof v.target==='number' && typeof v.phase==='string',
+  [TUTTO_STATS_KEY]: validPlayerStats,
+  [PRESET_KEY_TUTTO]: validPresetList,
+  [TUTTO_KEY]: v => isObj(v) && isNameList(v.players) && Array.isArray(v.rounds) && v.rounds.every(r=>Array.isArray(r) && r.every(Number.isFinite)) && typeof v.target==='number',
+  [YATZY_STATS_KEY]: validPlayerStats,
+  [PRESET_KEY_YATZY]: validPresetList,
+  [YATZY_KEY]: v => isObj(v) && isNameList(v.players) && Array.isArray(v.scores) && v.scores.length===v.players.length && v.scores.every(isObj),
+  [GAMELOG_KEY]: v => Array.isArray(v) && v.every(e=>isObj(e) && typeof e.game==='string' && typeof e.winner==='string' && isNameList(e.players||[]) && Number.isFinite(e.ts))
+};
+function validateImport(values){
+  const bad = [];
+  Object.entries(values).forEach(([k,v])=>{
+    if(!ALL_DATA_KEYS.includes(k)) return; // unbekannte Schlüssel werden ignoriert
+    try{
+      if(typeof v!=='string' || !IMPORT_VALIDATORS[k](JSON.parse(v))) bad.push(k);
+    }catch(e){ bad.push(k); }
+  });
+  return bad;
+}
+function resetImportInput(){ const el = $('#importFile'); if(el) el.value = ''; }
 function importAllData(file){
   if(!file) return;
   const reader = new FileReader();
   reader.onload = ()=>{
     try{
       const data = JSON.parse(reader.result);
-      if(!data || typeof data.values!=='object') throw new Error('invalid');
+      if(!data || !isObj(data.values)) throw new Error('invalid');
+      const bad = validateImport(data.values);
+      if(bad.length){ showAlert(`Import abgebrochen — folgende Daten in der Datei sind beschädigt oder unvollständig: ${bad.join(', ')}. Es wurde nichts geändert.`); resetImportInput(); return; }
+      if(!Object.keys(data.values).some(k=>ALL_DATA_KEYS.includes(k))) throw new Error('empty');
       showConfirm('Import überschreibt alle vorhandenen lokalen Statistiken und Vorlagen. Fortfahren?', ()=>{
         Object.entries(data.values).forEach(([k,v])=>{ if(ALL_DATA_KEYS.includes(k)) safeSetItem(k, v); });
-        STATS30 = loadStats30(); PRESETS30 = loadPresets30();
-        STATS_TUTTO = loadStatsTutto(); PRESETS_TUTTO = loadPresetsTutto(); loadTutto();
-        STATS_YATZY = loadStatsYatzy(); PRESETS_YATZY = loadPresetsYatzy(); loadYatzy();
-        GAME_LOG = loadGameLog();
+        reloadAllFromStorage();
         render();
         showAlert('Import abgeschlossen.');
       });
     }catch(e){ showAlert('Datei konnte nicht gelesen werden — ist es eine gültige Dice-Games-Sicherung?'); }
-    $('#importFile').value = '';
+    resetImportInput();
   };
   reader.readAsText(file);
 }
@@ -3073,19 +3372,30 @@ function importAllData(file){
 /* ============================================================
    START
    ============================================================ */
+applyHash(location.hash); // z. B. nach Reload/App-Update direkt wieder im Spiel
+function isGameInProgress(){
+  if(currentGame==='30er') return !!(game30 && game30.phase!=='winner' && game30.phase!=='ranking');
+  if(currentGame==='tutto') return !!(gameTutto && !gameTutto.finished);
+  if(currentGame==='yatzy') return !!(gameYatzy && !gameYatzy.finished);
+  return false;
+}
+function showUpdateToast(onReload){
+  if($('#updateToast')) return;
+  const el = document.createElement('div');
+  el.id = 'updateToast';
+  el.setAttribute('role','status');
+  el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:150;max-width:420px;margin:0 auto;background:var(--felt);border:2px solid var(--gold);color:var(--ivory);padding:10px 12px;border-radius:12px;font-weight:700;font-size:.85rem;box-shadow:var(--shadow);display:flex;align-items:center;gap:10px';
+  el.innerHTML = `<span style="flex:1">✨ Neue Version verfügbar. Die laufende Partie bleibt gespeichert.</span><button class="btn-primary" style="flex:none;padding:8px 12px;font-size:.85rem">Jetzt laden</button>`;
+  el.querySelector('button').onclick = onReload;
+  document.body.appendChild(el);
+}
 render();
+routeReady = true;
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js").then(reg=>{
-      // Neue Version im Hintergrund gefunden → sofort aktivieren lassen (Service
-      // Worker ruft bereits skipWaiting()/clients.claim() auf).
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if(!nw) return;
-        nw.addEventListener('statechange', () => {
-          if(nw.state==='activated' && navigator.serviceWorker.controller) reg.update();
-        });
-      });
+      // Neue Versionen aktivieren sich selbst (skipWaiting()/clients.claim()
+      // im Service Worker); der controllerchange-Listener unten lädt dann neu.
       // Regelmässig auf neue Version prüfen, damit Updates nicht erst beim
       // nächsten kompletten App-Neustart bemerkt werden.
       setInterval(()=>reg.update().catch(()=>{}), 60*60*1000);
@@ -3093,11 +3403,18 @@ if ("serviceWorker" in navigator) {
   });
   // Sobald ein neuer Service Worker übernimmt, die Seite einmalig neu laden,
   // damit Updates automatisch ankommen — kein manuelles Cache-Leeren mehr nötig.
+  // Läuft gerade eine Partie, wird nicht mitten im Zug neu geladen: dann
+  // erscheint ein Hinweis, und das Update wird spätestens beim nächsten
+  // Wechsel in den Hintergrund eingespielt. Alle Partien sind gespeichert,
+  // ein Reload setzt also an derselben Stelle wieder an.
+  const hadController = !!navigator.serviceWorker.controller;
   let swRefreshed = false;
+  const doReload = () => { if(swRefreshed) return; swRefreshed = true; flushCloudPush(); window.location.reload(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if(swRefreshed) return;
-    swRefreshed = true;
-    window.location.reload();
+    if(!hadController || swRefreshed) return; // Erstinstallation: kein Reload nötig
+    if(!isGameInProgress() || document.visibilityState==='hidden'){ doReload(); return; }
+    document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') doReload(); });
+    showUpdateToast(doReload);
   });
 }
 </script>
@@ -3158,14 +3475,18 @@ if ("serviceWorker" in navigator) {
 
       window.__fbSignIn = () => signInWithPopup(auth, provider);
       window.__fbSignOut = () => signOut(auth);
+      // Liefert {values, meta, updatedAt} oder null (noch kein Dokument).
       window.__fbPullData = async () => {
         if(!auth.currentUser) return null;
         const snap = await getDoc(doc(db, 'users', auth.currentUser.uid));
-        return snap.exists() ? (snap.data().values || null) : null;
+        return snap.exists() ? snap.data() : null;
       };
-      window.__fbPushData = async (values) => {
+      // Bewusst OHNE {merge:true}: das Dokument wird komplett ersetzt, damit
+      // lokal gelöschte Schlüssel (z. B. eine beendete Partie) auch in der
+      // Cloud verschwinden. "meta" enthält die Änderungszeit pro Schlüssel.
+      window.__fbPushData = async ({values, meta, updatedAt}) => {
         if(!auth.currentUser) return;
-        await setDoc(doc(db, 'users', auth.currentUser.uid), {values, updatedAt:Date.now()}, {merge:true});
+        await setDoc(doc(db, 'users', auth.currentUser.uid), {values, meta, updatedAt});
       };
       window.__fbReady = true;
 
@@ -3175,9 +3496,11 @@ if ("serviceWorker" in navigator) {
     }catch(e){
       console.error('Firebase-Initialisierung fehlgeschlagen — App läuft im Lokal-Modus weiter.', e);
       window.__fbReady = false;
+      if(window.refreshCloudStatus) window.refreshCloudStatus();
     }
   } else {
     window.__fbReady = false;
+    if(window.refreshCloudStatus) window.refreshCloudStatus();
   }
 </script>
 </body>
