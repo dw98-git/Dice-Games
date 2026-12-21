@@ -10,13 +10,14 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Dice-Games">
 <meta property="og:description" content="Punkte- und Lebenspunkte-Tracker für 30er-Spiel, Tutto und Yatzy.">
-<meta property="og:image" content="og-image.png">
+<meta property="og:url" content="https://dw98-git.github.io/Dice-Games/">
+<meta property="og:image" content="https://dw98-git.github.io/Dice-Games/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Dice-Games">
 <meta name="twitter:description" content="Punkte- und Lebenspunkte-Tracker für 30er-Spiel, Tutto und Yatzy.">
-<meta name="twitter:image" content="og-image.png">
+<meta name="twitter:image" content="https://dw98-git.github.io/Dice-Games/og-image.png">
 
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -109,7 +110,7 @@ h1{
 .panel h2{font-size:1rem;font-weight:800;margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em}
 
 label{display:block;font-size:.8rem;font-weight:700;color:var(--ivory-dim);margin-bottom:4px}
-input[type=text],input[type=number]{
+input[type=text],input[type=number],input[type=date]{
   width:100%;padding:12px;border-radius:10px;border:none;
   font-family:inherit;font-size:1.05rem;font-weight:700;
   background:var(--ivory);color:var(--pip);
@@ -582,36 +583,66 @@ function queueFX(kind, text){ if(text) pendingFX = {kind, text}; }
 function flushFX(){ if(pendingFX){ const f = pendingFX; pendingFX = null; playFX(f.kind, f.text); } }
 
 /* ---------- Eigene Dialoge (ersetzen confirm()/alert()) ---------- */
-function closeModal(){ const m=$('#modalOverlay'); if(m) m.remove(); }
-function showConfirm(text, onYes){
-  closeModal();
-  const ov=document.createElement('div');
-  ov.className='fx-overlay'; ov.id='modalOverlay';
-  ov.style.pointerEvents='auto'; ov.style.background='rgba(24,28,38,.88)';
+// Barrierefrei: role="dialog" + aria-modal, Fokus springt in den Dialog und
+// bleibt dort (Tab-Falle), Escape schliesst/bricht ab, danach kehrt der Fokus
+// zum auslösenden Element zurück. Der Hintergrund ist solange "inert".
+let modalReturnFocus = null;
+function openModal(innerHTML, opts){
+  const o = opts || {};
+  const returnTo = (document.activeElement && document.activeElement!==document.body) ? document.activeElement : modalReturnFocus;
+  closeModal(true);
+  modalReturnFocus = returnTo;
+  const ov = document.createElement('div');
+  ov.className = 'fx-overlay modal-overlay'; ov.id = 'modalOverlay';
+  ov.style.pointerEvents = 'auto'; ov.style.background = 'rgba(24,28,38,.88)';
   ov.innerHTML = `
-    <div class="panel winner" style="max-width:340px;background:var(--ivory);color:var(--pip);pointer-events:auto;text-align:center">
-      <p style="color:var(--pip);font-weight:700;margin-bottom:18px">${esc(text)}</p>
+    <div class="panel winner" role="${o.alert?'alertdialog':'dialog'}" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"
+         style="max-width:340px;width:100%;background:var(--ivory);color:var(--pip);pointer-events:auto;text-align:center">${innerHTML}</div>`;
+  ov._onEscape = o.onEscape || (()=>closeModal());
+  document.body.appendChild(ov);
+  app.inert = true; app.setAttribute('aria-hidden','true');
+  const first = ov.querySelector('[data-autofocus]') || ov.querySelector('button') || ov.querySelector('[role]');
+  if(first) first.focus();
+  return ov;
+}
+function closeModal(keepFocusTarget){
+  const m = $('#modalOverlay');
+  if(!m) return;
+  m.remove();
+  app.inert = false; app.removeAttribute('aria-hidden');
+  if(!keepFocusTarget){
+    const t = modalReturnFocus; modalReturnFocus = null;
+    if(t && document.contains(t)) t.focus();
+  }
+}
+document.addEventListener('keydown', e=>{
+  const m = $('#modalOverlay');
+  if(!m) return;
+  if(e.key==='Escape'){ e.preventDefault(); m._onEscape(); return; }
+  if(e.key==='Tab'){
+    const f = [...m.querySelectorAll('button:not([disabled]),input,select,[href]')];
+    if(!f.length) return;
+    const first = f[0], last = f[f.length-1];
+    if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+    else if(!m.contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+  }
+});
+function showConfirm(text, onYes){
+  openModal(`
+      <p id="modalTitle" style="color:var(--pip);font-weight:700;margin-bottom:18px">${esc(text)}</p>
       <div class="row">
         <button class="btn-ghost" id="modalNo" style="border-color:rgba(34,32,28,.3);color:var(--pip)">Abbrechen</button>
-        <button class="btn-primary" id="modalYes">Ja, weiter</button>
-      </div>
-    </div>`;
-  document.body.appendChild(ov);
-  $('#modalNo').onclick = closeModal;
+        <button class="btn-primary" id="modalYes" data-autofocus>Ja, weiter</button>
+      </div>`, {alert:true});
+  $('#modalNo').onclick = ()=>closeModal();
   $('#modalYes').onclick = ()=>{ closeModal(); onYes(); };
 }
 function showAlert(text){
-  closeModal();
-  const ov=document.createElement('div');
-  ov.className='fx-overlay'; ov.id='modalOverlay';
-  ov.style.pointerEvents='auto'; ov.style.background='rgba(24,28,38,.88)';
-  ov.innerHTML = `
-    <div class="panel winner" style="max-width:340px;background:var(--ivory);color:var(--pip);pointer-events:auto;text-align:center">
-      <p style="color:var(--pip);font-weight:700;margin-bottom:18px">${esc(text)}</p>
-      <button class="btn-primary btn-wide" id="modalOk">OK</button>
-    </div>`;
-  document.body.appendChild(ov);
-  $('#modalOk').onclick = closeModal;
+  openModal(`
+      <p id="modalTitle" style="color:var(--pip);font-weight:700;margin-bottom:18px">${esc(text)}</p>
+      <button class="btn-primary btn-wide" id="modalOk">OK</button>`, {alert:true});
+  $('#modalOk').onclick = ()=>closeModal();
 }
 
 /* ---------- Speicher-Status (localStorage kann in Privatmodus/voll fehlschlagen) ---------- */
@@ -838,14 +869,27 @@ function cloudStatusHTML(){
 }
 
 /* ---------- Bildschirm-Wachhalten (Wake Lock) ---------- */
-let wakeLock = null;
-async function keepAwake(){
-  try{ if('wakeLock' in navigator){ wakeLock = await navigator.wakeLock.request('screen'); } }
-  catch(e){ /* nicht unterstützt oder abgelehnt — egal */ }
+// Nur aktiv, solange in einem der drei Spiele eine Partie läuft und die
+// Spielansicht offen ist — auf Übersicht/Changelog/Scores oder nach
+// Spielende wird die Sperre wieder freigegeben. Wird nach jedem render()
+// und beim Zurückkehren in die App neu ausgewertet.
+let wakeLock = null, wakeLockBusy = false;
+async function updateWakeLock(){
+  if(!('wakeLock' in navigator) || wakeLockBusy) return;
+  const wanted = document.visibilityState==='visible' && currentView==='play' && !starterPickState && isGameInProgress();
+  wakeLockBusy = true;
+  try{
+    if(wanted && !wakeLock){
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', ()=>{ wakeLock = null; });
+    } else if(!wanted && wakeLock){
+      const l = wakeLock; wakeLock = null;
+      await l.release();
+    }
+  }catch(e){ /* nicht unterstützt oder abgelehnt — egal */ }
+  finally{ wakeLockBusy = false; }
 }
-document.addEventListener('visibilitychange', ()=>{
-  if(document.visibilityState==='visible' && currentGame) keepAwake();
-});
+document.addEventListener('visibilitychange', updateWakeLock);
 
 /* ---------- Spielauswahl-Bildschirm ---------- */
 function renderGamePicker(){
@@ -894,7 +938,85 @@ function tabsHTML(){
   </nav>`;
 }
 
+/* ---------- Routing über URL-Hash (Browser-/Android-Zurück-Taste) ---------- */
+const SPECIAL_ROUTES = {overview:'__overview__', daily:'__daily__', history:'__history__', changelog:'__changelog__'};
+function routeHash(){
+  if(!currentGame) return '#/';
+  const special = Object.keys(SPECIAL_ROUTES).find(k=>SPECIAL_ROUTES[k]===currentGame);
+  if(special) return '#/'+special;
+  return '#/'+currentGame+(currentView==='scores'?'/scores':'');
+}
+function applyHash(hash){
+  const [first, second] = (hash||'').replace(/^#\/?/,'').split('/');
+  if(['30er','tutto','yatzy'].includes(first)){ currentGame = first; currentView = second==='scores' ? 'scores' : 'play'; }
+  else if(SPECIAL_ROUTES[first]){ currentGame = SPECIAL_ROUTES[first]; currentView = first==='overview' ? 'scores' : 'play'; }
+  else { currentGame = null; currentView = 'play'; }
+}
+let routeReady = false;
+function syncHash(){
+  const h = routeHash();
+  const cur = location.hash || '#/';
+  if(cur===h) return;
+  if(routeReady) history.pushState(null, '', h); else history.replaceState(null, '', h);
+}
+window.addEventListener('popstate', ()=>{
+  starterPickState = null;
+  closeModal(true);
+  applyHash(location.hash);
+  render();
+});
+
+/* ---------- Scroll-/Fokus-Erhalt beim Neu-Rendern ---------- */
+// render() ersetzt den kompletten Inhalt. Bleibt man auf demselben Bildschirm,
+// werden Scrollpositionen (Seite, Tabellen, Protokoll) und der Fokus wieder
+// hergestellt; bei einem Bildschirmwechsel geht es oben los.
+let lastScreenKey = null;
+function screenKey(){
+  let detail = '';
+  if(starterPickState) detail = 'pick';
+  else if(currentGame==='30er') detail = game30 ? game30.phase : 'setup'+setupStep30;
+  else if(currentGame==='tutto') detail = gameTutto ? 'game' : 'setup'+setupStepTutto;
+  else if(currentGame==='yatzy') detail = gameYatzy ? (gameYatzy.finished?'done':'game') : 'setup'+setupStepYatzy;
+  return routeHash()+'|'+detail;
+}
+function captureViewState(){
+  const a = document.activeElement;
+  const focusKey = a && a!==document.body && app.contains(a) ? (a.id ? '#'+a.id : (a.dataset && a.dataset.fkey ? `[data-fkey="${a.dataset.fkey}"]` : null)) : null;
+  let sel = null;
+  try{ if(focusKey && a.selectionStart!=null) sel = [a.selectionStart, a.selectionEnd]; }catch(e){}
+  return {
+    y: window.scrollY,
+    hs: [...app.querySelectorAll('.hist-scroll,.lives-strip')].map(e=>e.scrollLeft),
+    logs: [...app.querySelectorAll('.log-list')].map(e=>e.scrollTop),
+    focusKey, sel
+  };
+}
+function restoreViewState(st){
+  app.querySelectorAll('.hist-scroll,.lives-strip').forEach((e,i)=>{ if(st.hs[i]!=null) e.scrollLeft = st.hs[i]; });
+  app.querySelectorAll('.log-list').forEach((e,i)=>{ if(st.logs[i]!=null) e.scrollTop = st.logs[i]; });
+  if(st.focusKey){
+    const el = app.querySelector(st.focusKey);
+    if(el){
+      el.focus({preventScroll:true});
+      try{ if(st.sel && el.setSelectionRange) el.setSelectionRange(st.sel[0], st.sel[1]); }catch(e){}
+    }
+  }
+  window.scrollTo(0, st.y);
+}
+
 function render(){
+  const key = screenKey();
+  const sameScreen = key===lastScreenKey;
+  const view = sameScreen ? captureViewState() : null;
+  renderScreen();
+  if(view) restoreViewState(view);
+  else if(lastScreenKey!==null) window.scrollTo(0,0);
+  lastScreenKey = key;
+  syncHash();
+  updateWakeLock();
+  flushFX();
+}
+function renderScreen(){
   if(starterPickState){ renderStarterPickGeneric(); return; }
   if(currentGame==='__overview__'){ renderOverallStats(); return; }
   if(currentGame==='__daily__'){ renderDailyStats(); return; }
@@ -911,7 +1033,6 @@ function render(){
     if(currentView==='scores') renderScoresYatzy(); else renderYatzy();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   }
-  flushFX();
 }
 
 /* ============================================================
@@ -954,7 +1075,7 @@ function saveCurrentPreset30(){
   if(idx<0 && PRESETS30.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return; }
   if(idx>=0) PRESETS30[idx]=preset; else PRESETS30.push(preset);
   savePresets30();
-  renderSetup30();
+  render();
 }
 function loadPreset30(i){
   const v = PRESETS30[i];
@@ -962,14 +1083,14 @@ function loadPreset30(i){
   setupPlayers30 = v.players.map(n=>({name:n}));
   setupOpts30 = {...v.opts};
   setupStep30 = 1; // Schritt 1, damit die Reihenfolge per ▲▼ direkt anpassbar ist
-  renderSetup30();
+  render();
 }
 function deletePreset30(i){
   const v = PRESETS30[i];
   if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{
     PRESETS30.splice(i,1);
     savePresets30();
-    renderSetup30();
+    render();
   });
 }
 
@@ -1102,7 +1223,7 @@ function renderScores30(){
     <div style="height:8px"></div>
     <button class="btn-ghost btn-wide" onclick="backToPicker()">← Zur Spielauswahl</button>`;
 }
-function setScoreFilter30(n){ STATS30.scoreFilter = n; renderScores30(); }
+function setScoreFilter30(n){ STATS30.scoreFilter = n; render(); }
 function showH2H30(){
   const names = Object.keys(STATS30.players).sort((a,b)=>a.localeCompare(b,'de'));
   renderH2HScreen({
@@ -1225,7 +1346,7 @@ function renderSetup30(){
       <div class="panel">
         <h2>Regeln</h2>
         <div class="opt">
-          <input type="checkbox" id="optzero30" ${setupOpts30.zeroRule?'checked':''} onchange="setupOpts30.zeroRule=this.checked;renderSetup30()">
+          <input type="checkbox" id="optzero30" ${setupOpts30.zeroRule?'checked':''} onchange="setupOpts30.zeroRule=this.checked;render()">
           <div class="txt">0er-Regel (Comeback)
             <small>Nur ab 3 Spielern sinnvoll. Leben können ins Minus. Wer unter 0 ist, wird beim Abziehen übersprungen und darf selbst nicht angreifen – kämpft sich aber per Gutschrift wieder hoch.</small>
           </div>
@@ -1257,7 +1378,7 @@ function renderSetup30(){
         <h2>Als Vorlage speichern</h2>
         <div class="hint" style="margin:0 0 10px">Speichert Spieler und Regeln unter einem Namen — praktisch für den nächsten Spieleabend.</div>
         <div class="row">
-          <input type="text" id="presetNameInput" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off">
+          <input type="text" id="presetNameInput" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')saveCurrentPreset30()">
           <button class="btn-ivory" onclick="saveCurrentPreset30()" style="flex:none">Speichern</button>
         </div>
       </div>
@@ -1270,7 +1391,7 @@ function renderSetup30(){
     <div class="stepbar">Schritt <b>${step}</b> von 3 · ${titles[step]}</div>
     ${body}
     <div class="wizard-nav">
-      ${step>1 ? `<button class="btn-ghost" onclick="setupStep30--;renderSetup30()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
+      ${step>1 ? `<button class="btn-ghost" onclick="setupStep30--;render()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
       ${step<3
         ? `<button class="btn-primary" onclick="setupNext30()">Weiter →</button>`
         : `<button class="btn-primary" onclick="startGame30_pickStarter()" ${setupPlayers30.length<2?'disabled':''}>Spiel starten 🎲</button>`}
@@ -1286,24 +1407,24 @@ function renderSetup30(){
 function setupNext30(){
   if(setupStep30===1 && setupPlayers30.length<2){ return; }
   setupStep30++;
-  renderSetup30();
+  render();
 }
-function setTarget30(t){ setupOpts30.target=t; renderSetup30(); }
-function setDir30(d){ setupOpts30.direction=d; renderSetup30(); }
-function changeZeroLimit30(d){ setupOpts30.zeroLimit = Math.max(1, setupOpts30.zeroLimit+d); renderSetup30(); }
+function setTarget30(t){ setupOpts30.target=t; render(); }
+function setDir30(d){ setupOpts30.direction=d; render(); }
+function changeZeroLimit30(d){ setupOpts30.zeroLimit = Math.max(1, setupOpts30.zeroLimit+d); render(); }
 function addPlayer30(){
   const inp = $('#pname30');
   const name = inp.value.trim();
   if(!name){ inp.focus(); return; }
   setupPlayers30.push({name});
-  renderSetup30();
+  render();
 }
-function removePlayer30(i){ setupPlayers30.splice(i,1); renderSetup30(); }
+function removePlayer30(i){ setupPlayers30.splice(i,1); render(); }
 function movePlayer30(i, dir){
   const j = i+dir;
   if(j<0 || j>=setupPlayers30.length) return;
   [setupPlayers30[i], setupPlayers30[j]] = [setupPlayers30[j], setupPlayers30[i]];
-  renderSetup30();
+  render();
 }
 
 function startGame30_pickStarter(){
@@ -1311,7 +1432,7 @@ function startGame30_pickStarter(){
   showStarterPick(prepareNames(setupPlayers30.map(p=>p.name)), `${setupOpts30.target}er&#8209;Spiel`, (order)=>{
     setupPlayers30 = order.map(i=>setupPlayers30[i]);
     startGame30();
-  }, ()=>renderSetup30());
+  }, ()=>render());
 }
 function startGame30(){
   const dedupedNames = prepareNames(setupPlayers30.map(p=>p.name));
@@ -1330,7 +1451,6 @@ function startGame30(){
   history30=[];
   recordGameStart30();
   addLog30(`Spiel gestartet: ${players.map(p=>`<b>${esc(p.name)}</b>`).join(', ')} · Ziel ${setupOpts30.target} · ${setupOpts30.zeroRule?'0er-Regel':'Instant-Death'} · ${setupOpts30.direction==='next'?'Abzug nach rechts':'Abzug nach links'}.`, 'round');
-  keepAwake();
   render();
 }
 
@@ -1574,7 +1694,7 @@ function sumGrid30(clickFn, highlight=true){
     <details style="margin-top:8px">
       <summary style="cursor:pointer;font-size:.8rem;font-weight:700;color:var(--ivory-dim)">Zahl lieber eintippen?</summary>
       <div class="row" style="margin-top:8px">
-        <input type="number" id="manualSumInput" inputmode="numeric" min="${min}" max="${max}" placeholder="${min}–${max}">
+        <input type="number" id="manualSumInput" inputmode="numeric" enterkeyhint="done" min="${min}" max="${max}" placeholder="${min}–${max}" onkeydown="if(event.key==='Enter')submitManualSum30('${clickFn}')">
         <button class="btn-ivory" style="flex:none" onclick="submitManualSum30('${clickFn}')">Eintragen</button>
       </div>
     </details>`;
@@ -1943,7 +2063,7 @@ function saveCurrentPresetTutto(){
   if(idx<0 && PRESETS_TUTTO.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return; }
   if(idx>=0) PRESETS_TUTTO[idx]=preset; else PRESETS_TUTTO.push(preset);
   savePresetsTutto();
-  renderSetupTutto();
+  render();
 }
 function loadPresetTutto(i){
   const v = PRESETS_TUTTO[i];
@@ -1952,14 +2072,14 @@ function loadPresetTutto(i){
   while(setupPlayersTutto.length<2) setupPlayersTutto.push('');
   setupTargetTutto = validTargetTutto(v.target) ? v.target : 6000;
   setupStepTutto = 1; // Schritt 1, damit die Reihenfolge per ▲▼ direkt anpassbar ist
-  renderSetupTutto();
+  render();
 }
 function deletePresetTutto(i){
   const v = PRESETS_TUTTO[i];
   if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{
     PRESETS_TUTTO.splice(i,1);
     savePresetsTutto();
-    renderSetupTutto();
+    render();
   });
 }
 
@@ -2027,7 +2147,7 @@ function renderSetupTutto(){
         <h2>Als Vorlage speichern</h2>
         <div class="hint" style="margin:0 0 10px">Speichert Spieler und Zielpunktzahl unter einem Namen — praktisch für den nächsten Spieleabend.</div>
         <div class="row">
-          <input type="text" id="presetNameInputTutto" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off">
+          <input type="text" id="presetNameInputTutto" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')saveCurrentPresetTutto()">
           <button class="btn-ivory" onclick="saveCurrentPresetTutto()" style="flex:none">Speichern</button>
         </div>
       </div>
@@ -2040,7 +2160,7 @@ function renderSetupTutto(){
     <div class="stepbar">Schritt <b>${step}</b> von 2 · ${titles[step]}</div>
     ${body}
     <div class="wizard-nav">
-      ${step>1 ? `<button class="btn-ghost" onclick="setupStepTutto--;renderSetupTutto()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
+      ${step>1 ? `<button class="btn-ghost" onclick="setupStepTutto--;render()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
       ${step<2
         ? `<button class="btn-primary" onclick="setupNextTutto()">Weiter →</button>`
         : `<button class="btn-primary" onclick="startTutto_pickStarter()">Los geht's 🎲</button>`}
@@ -2060,15 +2180,15 @@ function setupNextTutto(){
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
   if(!validTargetTutto(setupTargetTutto)){ showAlert(`Die Zielpunktzahl muss mindestens ${fmtNum(TUTTO_MIN_TARGET)} sein.`); return; }
   setupStepTutto++;
-  renderSetupTutto();
+  render();
 }
-function addTuttoField(){ if(setupPlayersTutto.length<10){ setupPlayersTutto.push(''); renderSetupTutto(); } }
-function removeTuttoField(i){ if(setupPlayersTutto.length>2){ setupPlayersTutto.splice(i,1); renderSetupTutto(); } }
+function addTuttoField(){ if(setupPlayersTutto.length<10){ setupPlayersTutto.push(''); render(); } }
+function removeTuttoField(i){ if(setupPlayersTutto.length>2){ setupPlayersTutto.splice(i,1); render(); } }
 function moveTuttoField(i, dir){
   const j = i+dir;
   if(j<0 || j>=setupPlayersTutto.length) return;
   [setupPlayersTutto[i], setupPlayersTutto[j]] = [setupPlayersTutto[j], setupPlayersTutto[i]];
-  renderSetupTutto();
+  render();
 }
 
 function startTutto_pickStarter(){
@@ -2081,7 +2201,7 @@ function startTutto_pickStarter(){
   showStarterPick(names, 'Tutto!', (order)=>{
     setupPlayersTutto = order.map(i=>raw[i]);
     startTutto();
-  }, ()=>renderSetupTutto());
+  }, ()=>render());
 }
 function startTutto(){
   const names = prepareNames(setupPlayersTutto.map(n=>n.trim()).filter(Boolean));
@@ -2138,8 +2258,8 @@ function renderGameTutto(){
 
   const quickVals = [-1000,50,100,150,300,500,1000,2000];
   const quick = quickVals.map(v=>{
-    if(v===-1000) return `<button type="button" onclick="quickStealTutto()">−1000<small style="display:block;font-size:.6rem;font-weight:700;opacity:.8">vom Ersten</small></button>`;
-    return `<button type="button" onclick="quickAddTutto(${v})">${v>0?'+':''}${fmtNum(v)}</button>`;
+    if(v===-1000) return `<button type="button" data-fkey="q-steal" onclick="quickStealTutto()">−1000<small style="display:block;font-size:.6rem;font-weight:700;opacity:.8">vom Ersten</small></button>`;
+    return `<button type="button" data-fkey="q${v}" onclick="quickAddTutto(${v})">${v>0?'+':''}${fmtNum(v)}</button>`;
   }).join('');
 
   let histRows = '';
@@ -2330,22 +2450,15 @@ function checkWinTutto(){
   return true;
 }
 function renderWinnerTutto(name, score, viaKleeblatt, shared){
-  const overlay = document.createElement('div');
-  overlay.className = 'fx-overlay';
-  overlay.style.pointerEvents = 'auto';
-  overlay.style.background = 'rgba(24,28,38,.88)';
-  overlay.innerHTML = `
-    <div class="panel winner" style="max-width:340px;background:var(--ivory);color:var(--pip);pointer-events:auto">
-      <div class="crown">${viaKleeblatt?'🍀':'🎉'}</div>
-      <div class="wname" style="color:var(--red)">${esc(name)}</div>
+  openModal(`
+      <div class="crown" aria-hidden="true">${viaKleeblatt?'🍀':'🎉'}</div>
+      <div class="wname" id="modalTitle" style="color:var(--red)">${esc(name)}</div>
       <p style="color:var(--pip)">${viaKleeblatt?`gewinnt sofort durch <b>Kleeblatt</b> (2×) — Stand <b>${fmtNum(score)}</b> Punkte`:`${shared?'teilen sich den Sieg':'hat gewonnen'} mit <b>${fmtNum(score)}</b> Punkten`}</p>
-      <button class="btn-primary btn-wide" onclick="this.closest('.fx-overlay').remove();resetTutto()">Neues Spiel</button>
+      <button class="btn-primary btn-wide" onclick="closeModal();resetTutto()">Neues Spiel</button>
       <div style="height:8px"></div>
-      <button class="btn-ghost btn-wide" onclick="this.closest('.fx-overlay').remove()">Weiterspielen</button>
+      <button class="btn-ghost btn-wide" data-autofocus style="border-color:rgba(34,32,28,.3);color:var(--pip)" onclick="closeModal()">Weiterspielen</button>
       <div style="height:8px"></div>
-      <button class="btn-ghost btn-wide" style="border-color:rgba(34,32,28,.3);color:var(--pip)" onclick="undoTutto()">↩ Letzten Zug zurücknehmen</button>
-    </div>`;
-  document.body.appendChild(overlay);
+      <button class="btn-ghost btn-wide" style="border-color:rgba(34,32,28,.3);color:var(--pip)" onclick="undoTutto()">↩ Letzten Zug zurücknehmen</button>`);
 }
 
 function renderScoresTutto(){
@@ -2496,7 +2609,7 @@ function saveCurrentPresetYatzy(){
   if(idx<0 && PRESETS_YATZY.length>=MAX_PRESETS){ showAlert(`Es können maximal ${MAX_PRESETS} Vorlagen gespeichert werden. Bitte zuerst eine bestehende Vorlage löschen.`); return; }
   if(idx>=0) PRESETS_YATZY[idx]=preset; else PRESETS_YATZY.push(preset);
   savePresetsYatzy();
-  renderSetupYatzy();
+  render();
 }
 function loadPresetYatzy(i){
   const v = PRESETS_YATZY[i];
@@ -2504,14 +2617,14 @@ function loadPresetYatzy(i){
   setupPlayersYatzy = v.players.slice();
   while(setupPlayersYatzy.length<2) setupPlayersYatzy.push('');
   setupStepYatzy = 1; // Schritt 1, damit die Reihenfolge per ▲▼ direkt anpassbar ist
-  renderSetupYatzy();
+  render();
 }
 function deletePresetYatzy(i){
   const v = PRESETS_YATZY[i];
   if(v) showConfirm(`Vorlage "${v.name}" löschen?`, ()=>{
     PRESETS_YATZY.splice(i,1);
     savePresetsYatzy();
-    renderSetupYatzy();
+    render();
   });
 }
 
@@ -2593,7 +2706,7 @@ function renderSetupYatzy(){
         <h2>Als Vorlage speichern</h2>
         <div class="hint" style="margin:0 0 10px">Speichert die Spieler unter einem Namen — praktisch für den nächsten Spieleabend.</div>
         <div class="row">
-          <input type="text" id="presetNameInputYatzy" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off">
+          <input type="text" id="presetNameInputYatzy" maxlength="24" placeholder="z. B. Stammtisch" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')saveCurrentPresetYatzy()">
           <button class="btn-ivory" onclick="saveCurrentPresetYatzy()" style="flex:none">Speichern</button>
         </div>
       </div>
@@ -2606,7 +2719,7 @@ function renderSetupYatzy(){
     <div class="stepbar">Schritt <b>${step}</b> von 2 · ${titles[step]}</div>
     ${body}
     <div class="wizard-nav">
-      ${step>1 ? `<button class="btn-ghost" onclick="setupStepYatzy--;renderSetupYatzy()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
+      ${step>1 ? `<button class="btn-ghost" onclick="setupStepYatzy--;render()">← Zurück</button>` : `<button class="btn-ghost" onclick="backToPicker()">← Spielauswahl</button>`}
       ${step<2
         ? `<button class="btn-primary" onclick="setupNextYatzy()">Weiter →</button>`
         : `<button class="btn-primary" onclick="startYatzy_pickStarter()">Los geht's 🎲</button>`}
@@ -2623,15 +2736,15 @@ function setupNextYatzy(){
   if(names.length<1){ showAlert('Mindestens einen Spieler eintragen.'); return; }
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
   setupStepYatzy++;
-  renderSetupYatzy();
+  render();
 }
-function addYatzyField(){ if(setupPlayersYatzy.length<8){ setupPlayersYatzy.push(''); renderSetupYatzy(); } }
-function removeYatzyField(i){ if(setupPlayersYatzy.length>2){ setupPlayersYatzy.splice(i,1); renderSetupYatzy(); } }
+function addYatzyField(){ if(setupPlayersYatzy.length<8){ setupPlayersYatzy.push(''); render(); } }
+function removeYatzyField(i){ if(setupPlayersYatzy.length>2){ setupPlayersYatzy.splice(i,1); render(); } }
 function moveYatzyField(i, dir){
   const j = i+dir;
   if(j<0 || j>=setupPlayersYatzy.length) return;
   [setupPlayersYatzy[i], setupPlayersYatzy[j]] = [setupPlayersYatzy[j], setupPlayersYatzy[i]];
-  renderSetupYatzy();
+  render();
 }
 
 function startYatzy_pickStarter(){
@@ -2641,7 +2754,7 @@ function startYatzy_pickStarter(){
   showStarterPick(names, 'Yatzy', (order)=>{
     setupPlayersYatzy = order.map(i=>raw[i]);
     startYatzy();
-  }, ()=>renderSetupYatzy());
+  }, ()=>render());
 }
 function startYatzy(){
   const names = prepareNames(setupPlayersYatzy.map(n=>n.trim()).filter(Boolean));
@@ -2658,7 +2771,6 @@ function startYatzy(){
   saveStatsYatzy();
   saveYatzy();
   addLogYatzy(`Spiel gestartet: ${names.map(n=>`<b>${esc(n)}</b>`).join(', ')}.`, 'round');
-  keepAwake();
   render();
 }
 
@@ -3344,6 +3456,7 @@ function importAllData(file){
 /* ============================================================
    START
    ============================================================ */
+applyHash(location.hash); // z. B. nach Reload/App-Update direkt wieder im Spiel
 function isGameInProgress(){
   if(currentGame==='30er') return !!(game30 && game30.phase!=='winner' && game30.phase!=='ranking');
   if(currentGame==='tutto') return !!(gameTutto && !gameTutto.finished);
@@ -3361,6 +3474,7 @@ function showUpdateToast(onReload){
   document.body.appendChild(el);
 }
 render();
+routeReady = true;
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js").then(reg=>{
