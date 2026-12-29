@@ -1,4 +1,4 @@
-const CACHE='dreissiger-v5';
+const CACHE='dreissiger-v6';
 const ASSETS=['./','./index.html','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png','./manifest.webmanifest'];
 // Fremde Hosts, deren Antworten offline aus dem Cache kommen dürfen (Schriften).
 // Firebase-SDK, Firestore, Google-Login und Profilbilder laufen dagegen immer

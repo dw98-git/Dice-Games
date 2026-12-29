@@ -305,6 +305,8 @@ td.zero{color:var(--ivory-dim)}
 tfoot td{border-top:2px solid rgba(248,244,230,.3);font-weight:800;color:var(--gold)}
 
 /* ---------- Yatzy ---------- */
+.match-table th.ycur{color:var(--gold)}
+.match-grid .cell b{font-size:1.1rem}
 .yatzy-table td.ycell{padding:4px 6px}
 .yatzy-table th.ycur{color:var(--gold)}
 .yatzy-table thead th{position:sticky;top:0;background:var(--felt-dark);z-index:2}
@@ -381,7 +383,7 @@ const $ = sel => document.querySelector(sel);
 const app = $('#app');
 
 let currentGame = null;   // null | '30er' | 'tutto' | 'yatzy'
-let currentView = 'play'; // play | scores (nur relevant, wenn ein Spiel aktiv ist)
+let currentView = 'play'; // play | match (Statistik der laufenden Partie) | scores (nur relevant, wenn ein Spiel aktiv ist)
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -938,7 +940,7 @@ function cloudStatusHTML(){
 let wakeLock = null, wakeLockBusy = false;
 async function updateWakeLock(){
   if(!('wakeLock' in navigator) || wakeLockBusy) return;
-  const wanted = document.visibilityState==='visible' && currentView==='play' && !starterPickState && isGameInProgress();
+  const wanted = document.visibilityState==='visible' && currentView!=='scores' && !starterPickState && isGameInProgress();
   wakeLockBusy = true;
   try{
     if(wanted && !wakeLock){
@@ -997,6 +999,7 @@ function backToPicker(){
 function tabsHTML(){
   return `<nav class="tabs" aria-label="Menü">
     <button class="tab ${currentView==='play'?'on':''}" onclick="currentView='play';render()">🎲 Spielen</button>
+    ${hasMatch() ? `<button class="tab ${currentView==='match'?'on':''}" onclick="currentView='match';render()">📊 Partie</button>` : ''}
     <button class="tab ${currentView==='scores'?'on':''}" onclick="currentView='scores';render()">🏆 Scores</button>
   </nav>`;
 }
@@ -1007,11 +1010,11 @@ function routeHash(){
   if(!currentGame) return '#/';
   const special = Object.keys(SPECIAL_ROUTES).find(k=>SPECIAL_ROUTES[k]===currentGame);
   if(special) return '#/'+special;
-  return '#/'+currentGame+(currentView==='scores'?'/scores':'');
+  return '#/'+currentGame+(currentView==='scores'?'/scores':currentView==='match'?'/partie':'');
 }
 function applyHash(hash){
   const [first, second] = (hash||'').replace(/^#\/?/,'').split('/');
-  if(['30er','tutto','yatzy'].includes(first)){ currentGame = first; currentView = second==='scores' ? 'scores' : 'play'; }
+  if(['30er','tutto','yatzy'].includes(first)){ currentGame = first; currentView = second==='scores' ? 'scores' : second==='partie' ? 'match' : 'play'; }
   else if(SPECIAL_ROUTES[first]){ currentGame = SPECIAL_ROUTES[first]; currentView = first==='overview' ? 'scores' : 'play'; }
   else { currentGame = null; currentView = 'play'; }
 }
@@ -1069,6 +1072,8 @@ function restoreViewState(st){
 }
 
 function render(){
+  // Ohne Partie (z. B. alter Link oder in der Cloud beendet) gibt es keine Partie-Statistik.
+  if(currentView==='match' && !hasMatch()) currentView = 'play';
   const key = screenKey();
   const sameScreen = key===lastScreenKey;
   const view = sameScreen ? captureViewState() : null;
@@ -1088,13 +1093,13 @@ function renderScreen(){
   if(currentGame==='__changelog__'){ renderChangelog(); return; }
   if(!currentGame){ renderGamePicker(); return; }
   if(currentGame==='30er'){
-    if(currentView==='scores') (statsTab==='h2h' ? showH2H30() : renderScores30()); else render30();
+    if(currentView==='scores') (statsTab==='h2h' ? showH2H30() : renderScores30()); else if(currentView==='match') renderMatch30(); else render30();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   } else if(currentGame==='tutto'){
-    if(currentView==='scores') (statsTab==='h2h' ? showH2HTutto() : renderScoresTutto()); else renderTutto();
+    if(currentView==='scores') (statsTab==='h2h' ? showH2HTutto() : renderScoresTutto()); else if(currentView==='match') renderMatchTutto(); else renderTutto();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   } else if(currentGame==='yatzy'){
-    if(currentView==='scores') (statsTab==='h2h' ? showH2HYatzy() : renderScoresYatzy()); else renderYatzy();
+    if(currentView==='scores') (statsTab==='h2h' ? showH2HYatzy() : renderScoresYatzy()); else if(currentView==='match') renderMatchYatzy(); else renderYatzy();
     app.insertAdjacentHTML('afterbegin', tabsHTML());
   }
 }
@@ -1440,7 +1445,7 @@ function startGame30_pickStarter(){
 }
 function startGame30(){
   const dedupedNames = prepareNames(setupPlayers30.map(p=>p.name));
-  const players = dedupedNames.map(name=>({name, lives:null, alive:true, minLives:null}));
+  const players = dedupedNames.map(name=>({name, lives:null, alive:true, minLives:null, st:newMatchStats30()}));
   const zeroLimit = Math.max(1, Math.min(setupOpts30.zeroLimit, players.length-1));
   game30 = {
     players, currentIdx:0, initIdx:0, phase:'init',
@@ -1449,6 +1454,7 @@ function startGame30(){
     zeroRule:setupOpts30.zeroRule, direction:setupOpts30.direction,
     zeroLimit, turn:1,
     biggestHit:null,
+    statsComplete:true,
     log:[],
     startedAt:Date.now()
   };
@@ -1507,6 +1513,7 @@ function submitSum30(sum){
   const T = game30.target;
   const wasUnderZero = game30.zeroRule && cur.lives < 0;
   recordRollValue30(cur.name, sum);
+  recordMatchRoll30(cur, sum);
   if(sum<T){
     const dmg = T-sum;
     cur.lives = cur.lives - dmg;
@@ -1596,6 +1603,7 @@ function submitAttack30(){
   const cur = game30.players[game30.currentIdx];
   const targetIdx = attackTargetIdx30(game30.currentIdx);
   const dmg = (game30.attackCount||0) * game30.attackNum;
+  if(targetIdx>=0) recordMatchAttack30(cur, game30.players[targetIdx], dmg);
   if(targetIdx<0){
     game30.msg = {text:`Kein gültiges Angriffsziel — alle anderen sind geschützt.`, type:'', hitIdx:-1};
   } else if(dmg>0){
@@ -1631,6 +1639,24 @@ function submitAttack30(){
   }
   game30.phase='roll';
   endTurn30();
+}
+
+// Statistik der laufenden Partie: hängt am Spieler-Objekt der Partie und wird
+// dadurch mit gespeichert, gesynct und bei "Rückgängig" mit zurückgerollt.
+function newMatchStats30(){ return {rolls:0, sum:0, best:null, worst:null, gained:0, lost:0, attacks:0, hits:0, dealt:0, taken:0}; }
+function recordMatchRoll30(p, sum){
+  const st = p.st = p.st || newMatchStats30();
+  const diff = sum - game30.target;
+  st.rolls++; st.sum += sum;
+  st.best = st.best===null ? sum : Math.max(st.best, sum);
+  st.worst = st.worst===null ? sum : Math.min(st.worst, sum);
+  if(diff>0) st.gained += diff; else st.lost -= diff;
+}
+function recordMatchAttack30(attacker, victim, dmg){
+  const a = attacker.st = attacker.st || newMatchStats30();
+  const v = victim.st = victim.st || newMatchStats30();
+  a.attacks++;
+  if(dmg>0){ a.hits++; a.dealt += dmg; v.taken += dmg; }
 }
 
 function winners30(){
@@ -1903,7 +1929,7 @@ function rematch30_pickStarter(){
   }, ()=>render());
 }
 function rematch30(){
-  game30.players.forEach(p=>{ p.lives=null; p.alive=true; p.minLives=null; });
+  game30.players.forEach(p=>{ p.lives=null; p.alive=true; p.minLives=null; p.st=newMatchStats30(); });
   game30.phase='init';
   game30.initIdx=0;
   game30.currentIdx=0;
@@ -1911,6 +1937,7 @@ function rematch30(){
   game30.msg=null;
   game30.turn=1;
   game30.biggestHit=null;
+  game30.statsComplete=true;
   game30.winnerRecorded=false;
   game30.logEntryId=null;
   game30.log=[];
@@ -2151,7 +2178,7 @@ function startTutto(){
   const names = prepareNames(setupPlayersTutto.map(n=>n.trim()).filter(Boolean));
   if(names.length<2){ showAlert('Mindestens zwei Spieler eintragen.'); return; }
   const target = validTargetTutto(setupTargetTutto) ? setupTargetTutto : 6000;
-  gameTutto = {players:names, target, rounds:[], finished:false, currentIdx:0, roundInProgress:names.map(()=>0), turnTaken:names.map(()=>false), pendingInput:0, log:[]};
+  gameTutto = {players:names, target, rounds:[], finished:false, currentIdx:0, roundInProgress:names.map(()=>0), turnTaken:names.map(()=>false), pendingInput:0, log:[], steals:[], skipped:{}, startedAt:Date.now(), durationSec:null};
   historyTutto = [];
   names.forEach(n=>statPlayerTutto(n).games++);
   saveStatsTutto();
@@ -2278,6 +2305,7 @@ function quickStealTutto(){
     }
     snapshotTutto();
     gameTutto.roundInProgress[bestIdx] -= 1000;
+    if(gameTutto.steals) gameTutto.steals.push({from:curIdx, to:bestIdx});
     gameTutto.pendingInput = (gameTutto.pendingInput||0) + 1000;
     addLogTutto(`<b>${esc(curName)}</b> klaut <b>1000</b> Punkte vom Spitzenreiter <b>${esc(leaderName)}</b>.`);
     queueFX('bad', `💥 −1000 für ${leaderName}!`);
@@ -2289,6 +2317,9 @@ function quickStealTutto(){
 function finalizeTuttoRound(){
   const round = gameTutto.roundInProgress.slice();
   gameTutto.rounds.push(round);
+  // Vorzeitig beendete Runde: merken, wer nicht mehr dran war (0 = Platzhalter).
+  const skipped = gameTutto.turnTaken.map((t,i)=>t?-1:i).filter(i=>i>=0);
+  if(skipped.length) (gameTutto.skipped = gameTutto.skipped || {})[gameTutto.rounds.length-1] = skipped;
   recordRoundTutto(round, gameTutto.players, gameTutto.turnTaken);
   addLogTutto(`Runde ${gameTutto.rounds.length} abgeschlossen.`, 'round');
   gameTutto.roundInProgress = gameTutto.players.map(()=>0);
@@ -2304,6 +2335,7 @@ function kleeblattWinTutto(){
     snapshotTutto();
     finalizeTuttoRound();
     gameTutto.finished = true;
+    stopClockTutto();
     const finalTotal = totalsTutto()[idx];
     statPlayerTutto(winnerName).wins++;
     statPlayerTutto(winnerName).kleeblattWins = (statPlayerTutto(winnerName).kleeblattWins||0)+1;
@@ -2316,6 +2348,10 @@ function kleeblattWinTutto(){
     render();
     renderWinnerTutto(winnerName, finalTotal, true);
   });
+}
+
+function stopClockTutto(){
+  if(gameTutto.startedAt) gameTutto.durationSec = Math.max(1, Math.round((Date.now()-gameTutto.startedAt)/1000));
 }
 
 function confirmTuttoTurn(){
@@ -2380,6 +2416,7 @@ function checkWinTutto(){
   const ws = topIndices(t).map(i=>gameTutto.players[i]);
   const name = joinNames(ws);
   gameTutto.finished = true;
+  stopClockTutto();
   ws.forEach(n=>statPlayerTutto(n).wins++);
   recordWinStreakTutto(ws, gameTutto.players);
   saveStatsTutto();
@@ -3197,9 +3234,174 @@ function renderGameHistory(){
   `;
 }
 
+/* ============================================================
+   STATISTIK DER LAUFENDEN PARTIE  (Reiter "Partie", alle drei Spiele)
+   ============================================================ */
+function hasMatch(){
+  return (currentGame==='30er' && !!game30) || (currentGame==='tutto' && !!gameTutto) || (currentGame==='yatzy' && !!gameYatzy);
+}
+function fmtPlaytime(game){
+  if(!game.durationSec && !game.startedAt) return '–';
+  const min = Math.floor((game.durationSec || (Date.now()-game.startedAt)/1000)/60);
+  if(min<1) return '< 1 Min';
+  return min<60 ? `${min} Min` : `${Math.floor(min/60)} Std ${min%60} Min`;
+}
+function fmtAvg(sum, n){ return n ? (sum/n).toLocaleString('de-CH', {maximumFractionDigits:1}) : '–'; }
+// Bestwert (oder Tiefstwert) samt allen, die ihn erreicht haben. null-Werte zählen nicht.
+function matchRecord(names, values, meta, lowest){
+  const valid = values.filter(v=>v!==null && v!==undefined);
+  if(!valid.length) return null;
+  const val = lowest ? Math.min(...valid) : Math.max(...valid);
+  return {val:fmtNum(val), who:esc(joinNames(names.filter((n,i)=>values[i]===val))), meta};
+}
+// o: {title, sub, names, current, cells:[[Wert,Label]], highlights:[{val,who,meta}|null], rows:[[Label, Werte, Hinweis?]], hint}
+function renderMatchScreen(o){
+  const highlights = o.highlights.filter(Boolean);
+  app.innerHTML = `
+    ${brandTitle(o.title)}
+    <div class="sub">${o.sub}</div>
+    <div class="panel"><h2>📊 Diese Partie</h2>
+      <div class="overview-grid match-grid">${o.cells.map(([v,l])=>`<div class="cell"><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+    </div>
+    <div class="panel"><h2>✨ Höhepunkte</h2>
+      ${scoreListHTML(highlights, 'Noch keine Züge gespielt.')}
+    </div>
+    <div class="panel"><h2>👥 Pro Spieler:in</h2>
+      <div class="hist-scroll"><table class="match-table">
+        <thead><tr><th>Wert</th>${o.names.map((n,i)=>`<th class="${i===o.current?'ycur':''}">${esc(n)}</th>`).join('')}</tr></thead>
+        <tbody>${o.rows.map(([label, vals, note])=>`<tr><td><span class="ycat-name">${label}${note?`<small>${note}</small>`:''}</span></td>${vals.map(v=>`<td${typeof v==='number'&&v<0?' class="neg"':''}>${v===null||v===undefined?'–':(typeof v==='number'?fmtNum(v):v)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>
+      ${o.hint?`<div class="hint">${o.hint}</div>`:''}
+    </div>
+    <button class="btn-primary btn-wide" onclick="currentView='play';render()">🎲 Zurück zur Partie</button>
+    <div style="height:8px"></div>
+    <button class="btn-ghost btn-wide" onclick="backToPicker()">← Zur Spielauswahl</button>`;
+}
+
+function renderMatch30(){
+  const g = game30, ps = g.players, names = ps.map(p=>p.name);
+  const st = ps.map(p=>p.st || newMatchStats30());
+  const isInit = g.phase==='init', over = g.phase==='winner' || g.phase==='ranking';
+  const b = g.biggestHit;
+  renderMatchScreen({
+    title:`${g.target}er&#8209;Spiel`, names, current: over ? -1 : (isInit ? g.initIdx : g.currentIdx),
+    sub: over ? `🏁 Partie beendet — ${esc(joinNames(winners30()))} ${winners30().length>1?'teilen sich den Sieg':'gewinnt'}` : `${esc(ps[isInit?g.initIdx:g.currentIdx].name)} ist am Zug`,
+    cells:[[fmtPlaytime(g),'Spielzeit'], [isInit?'–':Math.ceil(g.turn/ps.length),'Runde'], [isInit?'–':g.turn,'Zug']],
+    highlights:[
+      isInit ? null : matchRecord(names, ps.map(p=>p.alive?p.lives:null), 'Führung'),
+      b ? {val:`−${b.dmg}`, who:`${esc(b.attacker)} → ${esc(b.victim)}`, meta:'Grösster Schlag'} : null,
+      matchRecord(names, st.map(s=>s.best), 'Bester Wurf'),
+      matchRecord(names, st.map(s=>s.worst), 'Schlechtester Wurf', true)
+    ],
+    rows:[
+      ['Leben', ps.map(p=>p.alive?p.lives:'💀')],
+      ['Tiefster Stand', ps.map(p=>p.alive?p.minLives:Math.min(0, p.minLives??0))],
+      ['Würfe', st.map(s=>s.rolls), 'ohne Startleben'],
+      ['Ø Wurf', st.map(s=>fmtAvg(s.sum, s.rolls))],
+      ['Bester Wurf', st.map(s=>s.best)],
+      ['Schlechtester Wurf', st.map(s=>s.worst)],
+      ['Gutgeschrieben', st.map(s=>s.gained), `über ${g.target} gewürfelt`],
+      ['Selbst verloren', st.map(s=>s.lost), `unter ${g.target} gewürfelt`],
+      ['Angriffe', st.map(s=>`${s.hits}/${s.attacks}`), 'erfolgreich / total'],
+      ['Ausgeteilt', st.map(s=>s.dealt), 'Schaden an anderen'],
+      ['Eingesteckt', st.map(s=>s.taken), 'Schaden durch andere']
+    ],
+    hint: g.statsComplete ? '' : 'Diese Partie wurde vor dem Update gestartet: Würfe und Angriffe zählen erst ab dem Update.'
+  });
+}
+
+function renderMatchTutto(){
+  const g = gameTutto, names = g.players, live = liveTotalsTutto();
+  const n = g.rounds.length;
+  // Nur abgeschlossene Runden, in denen die Person tatsächlich dran war.
+  const played = names.map((_,i)=>g.rounds.filter((r,ri)=>!(g.skipped && g.skipped[ri] && g.skipped[ri].includes(i))).map(r=>r[i]));
+  const best = played.map(a=>a.length?Math.max(...a):null), worst = played.map(a=>a.length?Math.min(...a):null);
+  const count = (key)=>names.map((_,i)=>g.steals ? g.steals.filter(s=>s[key]===i).length : null);
+  const started = n>0 || g.turnTaken.some(Boolean) || live.some(v=>v!==0);
+  const top = Math.max(...live);
+  renderMatchScreen({
+    title:'Tutto!', names, current: g.finished ? -1 : g.currentIdx,
+    sub: g.finished ? `🏁 Partie beendet${g.winner?` — ${esc(g.winner.name)} ${g.winner.shared?'teilen sich den Sieg':'gewinnt'}${g.winner.kleeblatt?' (🍀 Kleeblatt)':''}`:''}` : `${esc(names[g.currentIdx])} ist am Zug`,
+    cells:[[fmtPlaytime(g),'Spielzeit'], [g.finished?n:n+1,'Runde'], [fmtNum(g.target),'Ziel']],
+    highlights:[
+      started ? matchRecord(names, live, 'Führung') : null,
+      matchRecord(names, best, 'Beste Runde'),
+      matchRecord(names, worst, 'Schlechteste Runde', true)
+    ],
+    rows:[
+      ['Punkte', live],
+      ['Rückstand', live.map(v=>top-v), 'auf die Führung'],
+      ['Bis zum Ziel', live.map(v=>Math.max(0, g.target-v))],
+      ['Ø pro Runde', played.map(a=>fmtAvg(a.reduce((x,y)=>x+y,0), a.length))],
+      ['Beste Runde', best],
+      ['Schlechteste Runde', worst],
+      ['Nullrunden', played.map(a=>a.filter(v=>v===0).length)],
+      ['Minusrunden', played.map(a=>a.filter(v=>v<0).length)],
+      ['Punkte geklaut', count('from'), 'Anzahl −1000'],
+      ['Beklaut worden', count('to'), 'Anzahl −1000']
+    ],
+    hint:'Rundenwerte zählen erst, wenn die Runde abgeschlossen ist, und enthalten Gutschriften und Abzüge durch Punkteklau.'+(g.steals?'':' Diese Partie wurde vor dem Update gestartet: Spielzeit und Punkteklau sind deshalb nicht erfasst.')
+  });
+}
+
+function renderMatchYatzy(){
+  const g = gameYatzy, names = g.players, sc = g.scores;
+  const isOpen = (s,c)=>s[c.id]===null || s[c.id]===undefined;
+  const filled = sc.map(s=>YATZY_CATS.filter(c=>!isOpen(s,c)));
+  const totals = sc.map(totalYatzy);
+  const totalFilled = filled.reduce((x,a)=>x+a.length,0);
+  // Höchstmöglicher Endstand: alle offenen Felder mit Maximalwert gefüllt.
+  const maxTotals = sc.map(s=>totalYatzy(Object.fromEntries(YATZY_CATS.map(c=>[c.id, isOpen(s,c)?Math.max(...c.options()):s[c.id]]))));
+  const best = sc.map((s,i)=>filled[i].length?Math.max(...filled[i].map(c=>s[c.id])):null);
+  const lower = sc.map(s=>YATZY_CATS.filter(c=>c.section==='lower').reduce((x,c)=>x+(s[c.id]||0),0));
+  const struck = sc.map((s,i)=>filled[i].filter(c=>s[c.id]===0).length);
+  const maxStruck = Math.max(...struck);
+  const bonus = sc.map(s=>{
+    if(upperBonusYatzy(s)) return `✓ +${UPPER_BONUS_VALUE}`;
+    const need = UPPER_BONUS_THRESHOLD - upperSumYatzy(s);
+    const possible = upperCatsOpenYatzy(s).reduce((x,c)=>x+UPPER_CAT_MULTIPLIER[c.id]*5, 0);
+    return need>possible ? '✕' : `noch ${need}`;
+  });
+  const ws = topIndices(totals).map(i=>names[i]);
+  const top = Math.max(...totals);
+  renderMatchScreen({
+    title:'Yatzy', names, current: g.finished ? -1 : g.currentIdx,
+    sub: g.finished ? `🏁 Partie beendet — ${esc(joinNames(ws))} ${ws.length>1?'teilen sich den Sieg':'gewinnt'}` : `${esc(names[g.currentIdx])} ist am Zug`,
+    cells:[[fmtPlaytime(g),'Spielzeit'], [`${Math.min(YATZY_CATS.length, Math.min(...filled.map(a=>a.length))+1)}/${YATZY_CATS.length}`,'Runde'], [totalFilled,'Einträge']],
+    highlights:[
+      totalFilled ? matchRecord(names, totals, 'Führung') : null,
+      matchRecord(names, best, 'Bestes Feld'),
+      maxStruck ? matchRecord(names, struck, 'Meiste Streichungen') : null
+    ],
+    rows:[
+      ['Punkte', totals],
+      ['Rückstand', totals.map(v=>top-v), 'auf die Führung'],
+      ['Ausgefüllt', filled.map(a=>`${a.length}/${YATZY_CATS.length}`)],
+      ['Ø pro Feld', sc.map((s,i)=>fmtAvg(upperSumYatzy(s)+lower[i], filled[i].length)), 'ohne Bonus'],
+      ['Bestes Feld', best],
+      ['Gestrichen', struck, 'Felder mit 0'],
+      ['Oberer Block', sc.map(upperSumYatzy), 'ohne Bonus'],
+      ['Bonus', bonus, `ab ${UPPER_BONUS_THRESHOLD}`],
+      ['Unterer Block', lower],
+      ['Yatzy', sc.map(s=>s.yatzy>0?'✓':(isOpen(s,{id:'yatzy'})?'offen':'✕'))],
+      ['Noch möglich', maxTotals, 'höchster Endstand']
+    ]
+  });
+}
+
 /* ---------- Changelog ---------- */
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const CHANGELOG = [
+  {
+    version:'1.8.0', date:'2026-12-29',
+    title:'Statistik zur laufenden Partie',
+    items:[
+      'Neuer Reiter "Partie" in 30er, Tutto und Yatzy: Statistik der aktuellen Partie jederzeit ansehen, ohne sie zu verlassen',
+      'Zeigt Spielzeit, Runde, Führung und Höhepunkte sowie alle Werte pro Spieler:in im Vergleich',
+      '30er: Wurfschnitt, Angriffe, ausgeteilter und eingesteckter Schaden; Tutto: Rundenschnitt, Nullrunden, Punkteklau; Yatzy: Bonus-Stand, Streichungen, höchster noch möglicher Endstand',
+      '"Rückgängig" nimmt auch die Partie-Statistik zurück'
+    ]
+  },
   {
     version:'1.7.0', date:'2026-12-21',
     title:'Grosse Stabilitäts- & Komfortrunde',
